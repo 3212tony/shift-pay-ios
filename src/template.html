@@ -257,7 +257,10 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-500 mb-1">薪資加減調整 (±$)</label>
-              <input type="number" inputmode="numeric" id="set-salary-adj" placeholder="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold tabular-nums" />
+              <div class="flex items-center gap-1">
+                <button type="button" id="btn-adj-sign" title="切換正負號" class="w-9 h-[38px] rounded-xl bg-slate-100 border border-slate-200 text-xs font-extrabold text-slate-700 shrink-0">±</button>
+                <input type="number" id="set-salary-adj" placeholder="0" class="w-full min-w-0 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold tabular-nums" />
+              </div>
             </div>
           </div>
           <p class="text-[11px] text-slate-400">每個月時薪獨立記錄，新增未來月份會自動繼承上個月設定。</p>
@@ -292,9 +295,18 @@
 
         <!-- Gemini AI API Settings -->
         <div class="ios-card p-3.5 space-y-2.5">
-          <div class="text-sm font-bold text-slate-900">AI API 設定（可選・僅存於本機）</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-sm font-bold text-slate-900">AI API 設定（可選・僅存於本機）</div>
+            <button type="button" id="btn-test-ai-api" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold shrink-0">🔌 測試連線</button>
+          </div>
           <input type="password" id="set-ai-key" placeholder="輸入 Gemini API Key" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
           <input type="text" id="set-ai-model" value="gemini-4-hydrogen" placeholder="模型名稱" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+          <div class="flex flex-wrap gap-1.5" id="set-ai-model-presets">
+            <button type="button" data-model-preset="gemini-4-hydrogen" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-semibold">gemini-4-hydrogen</button>
+            <button type="button" data-model-preset="gemini-3.8-flash" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-semibold">gemini-3.8-flash</button>
+            <button type="button" data-model-preset="gemini-3.6-flash" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-semibold">gemini-3.6-flash</button>
+          </div>
+          <div id="set-ai-test-result" class="hidden text-[11px] rounded-xl px-2.5 py-2"></div>
         </div>
 
         <!-- Cross-Month Summary -->

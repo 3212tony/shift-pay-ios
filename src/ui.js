@@ -8,12 +8,21 @@
 
   var uiState = {
     editingDay: null,
+    daySheetDirty: false,
     activeAiTab: 'nlp', // 'nlp' | 'ocr' | 'chat'
     previewItems: [],
     ocrDataUrl: null,
+    ocrRawFile: null,
     toastTimer: null,
     rateEditing: false
   };
+
+  function ensureDayUndoPushed() {
+    if (!uiState.daySheetDirty && uiState.editingDay) {
+      SP.pushUndo('編輯 ' + uiState.editingDay + ' 日');
+      uiState.daySheetDirty = true;
+    }
+  }
 
   function $(id) {
     return document.getElementById(id);
@@ -220,9 +229,22 @@
     }).join('');
   }
 
+  function renderDayChipHighlights(hours) {
+    var chipsWrap = $('day-sheet-chips');
+    if (!chipsWrap) return;
+    chipsWrap.querySelectorAll('[data-chip-hours]').forEach(function (btn) {
+      var h = SP.safeNonNeg(btn.getAttribute('data-chip-hours'), 0);
+      var active = Math.abs(hours - h) < 0.001;
+      btn.className = 'py-2.5 px-2 rounded-xl text-xs font-bold tabular-nums transition ' +
+        (active
+          ? 'bg-blue-600 text-white shadow-sm'
+          : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50');
+    });
+  }
+
   function openDaySheet(dayNum) {
     uiState.editingDay = dayNum;
-    SP.pushUndo('編輯 ' + dayNum + ' 日');
+    uiState.daySheetDirty = false;
     updateDaySheetUI();
     openSheet('sheet-day');
   }
@@ -455,6 +477,7 @@
     $('day-sheet-chips').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-chip-hours]');
       if (!btn || !uiState.editingDay) return;
+      ensureDayUndoPushed();
       var rec = SP.getCurrentMonth();
       rec.days[uiState.editingDay].hours = SP.safeNonNeg(btn.getAttribute('data-chip-hours'), 0);
       SP.saveState();
@@ -463,6 +486,7 @@
     });
     $('btn-day-minus').addEventListener('click', function () {
       if (!uiState.editingDay) return;
+      ensureDayUndoPushed();
       var rec = SP.getCurrentMonth();
       var dobj = rec.days[uiState.editingDay];
       dobj.hours = Math.max(0, Math.round((dobj.hours - 0.5) * 100) / 100);
@@ -472,6 +496,7 @@
     });
     $('btn-day-plus').addEventListener('click', function () {
       if (!uiState.editingDay) return;
+      ensureDayUndoPushed();
       var rec = SP.getCurrentMonth();
       var dobj = rec.days[uiState.editingDay];
       dobj.hours = Math.min(24, Math.round((dobj.hours + 0.5) * 100) / 100);
@@ -481,10 +506,13 @@
     });
     $('day-sheet-hours-input').addEventListener('input', function (e) {
       if (!uiState.editingDay) return;
+      ensureDayUndoPushed();
       var rec = SP.getCurrentMonth();
-      rec.days[uiState.editingDay].hours = Math.min(24, SP.safeNonNeg(e.target.value, 0));
+      var hrs = Math.min(24, SP.safeNonNeg(e.target.value, 0));
+      rec.days[uiState.editingDay].hours = hrs;
       SP.saveState();
       renderAll();
+      renderDayChipHighlights(hrs);
       var dp = SP.calcDayPay(rec.ym, rec.days[uiState.editingDay], rec.hourlyRate);
       $('day-sheet-pay-preview').textContent = dp.hours > 0
         ? SP.formatHours(dp.hours) + 'h × ' + SP.formatMoney(rec.hourlyRate) + (dp.isDouble ? ' × 2倍' : '') + ' ＝ ' + SP.formatMoney(dp.pay)
@@ -492,6 +520,7 @@
     });
     $('day-sheet-double-toggle').addEventListener('change', function (e) {
       if (!uiState.editingDay) return;
+      ensureDayUndoPushed();
       var rec = SP.getCurrentMonth();
       var dobj = rec.days[uiState.editingDay];
       var holiday = SP.getTaiwanHoliday(SP.makeYMD(rec.ym, dobj.day));
@@ -503,6 +532,7 @@
     });
     $('day-sheet-note').addEventListener('input', function (e) {
       if (!uiState.editingDay) return;
+      ensureDayUndoPushed();
       var rec = SP.getCurrentMonth();
       rec.days[uiState.editingDay].note = e.target.value;
       SP.saveState();
@@ -510,6 +540,7 @@
     });
     $('btn-day-clear').addEventListener('click', function () {
       if (!uiState.editingDay) return;
+      ensureDayUndoPushed();
       var rec = SP.getCurrentMonth();
       rec.days[uiState.editingDay].hours = 0;
       rec.days[uiState.editingDay].doublePayOverride = null;
@@ -561,6 +592,15 @@
       SP.saveState();
       renderAll();
     });
+    $('btn-adj-sign').addEventListener('click', function () {
+      var rec = SP.getCurrentMonth();
+      var cur = SP.safeNum($('set-salary-adj').value, 0);
+      var next = cur === 0 ? -100 : -cur;
+      rec.salaryAdjustment = next;
+      $('set-salary-adj').value = String(next);
+      SP.saveState();
+      renderAll();
+    });
     $('set-auto-holiday').addEventListener('change', function (e) {
       SP.getState().autoHolidayDoublePay = Boolean(e.target.checked);
       SP.saveState();
@@ -574,6 +614,15 @@
       SP.saveState();
     });
     $('btn-apply-weekly').addEventListener('click', function () {
+      var rec = SP.getCurrentMonth();
+      var hasAny = false;
+      for (var w = 0; w < 7; w++) {
+        if (SP.safeNonNeg(rec.weeklyTemplate[w], 0) > 0) { hasAny = true; break; }
+      }
+      if (!hasAny) {
+        showToast('請先填入至少一天的每週固定時數', 'warn');
+        return;
+      }
       var n = SP.applyWeeklyTemplateToMonth(false);
       renderAll();
       showToast('已將每週固定時數填入 ' + n + ' 個空白日');
@@ -585,6 +634,33 @@
     $('set-ai-model').addEventListener('input', function (e) {
       SP.ai.cfg.model = e.target.value;
       SP.ai.saveConfig();
+    });
+    $('set-ai-model-presets').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-model-preset]');
+      if (!btn) return;
+      var m = btn.getAttribute('data-model-preset');
+      $('set-ai-model').value = m;
+      SP.ai.cfg.model = m;
+      SP.ai.saveConfig();
+      showToast('已切換模型：' + m);
+    });
+    $('btn-test-ai-api').addEventListener('click', function () {
+      var btn = $('btn-test-ai-api');
+      var resEl = $('set-ai-test-result');
+      btn.disabled = true;
+      btn.textContent = '測試中...';
+      resEl.className = 'text-[11px] rounded-xl px-2.5 py-2 bg-slate-100 text-slate-600';
+      resEl.textContent = '正在連線至 Google Gemini API...';
+      SP.ai.testConnection().then(function (r) {
+        resEl.className = 'text-[11px] rounded-xl px-2.5 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold';
+        resEl.textContent = '✅ 連線成功！（模型：' + r.model + '，回覆：' + r.reply + '）';
+      }).catch(function (err) {
+        resEl.className = 'text-[11px] rounded-xl px-2.5 py-2 bg-rose-50 text-rose-700 border border-rose-200';
+        resEl.textContent = '❌ ' + (err.message || '連線失敗');
+      }).finally(function () {
+        btn.disabled = false;
+        btn.textContent = '🔌 測試連線';
+      });
     });
     $('btn-settings-undo').addEventListener('click', function () {
       var lbl = SP.undo();
@@ -660,10 +736,9 @@
     });
 
     // AI Tab 2: Photo OCR + Offline JSON Bridge
-    $('ai-ocr-file').addEventListener('change', function (e) {
-      var f = e.target.files && e.target.files[0];
-      if (!f) return;
-      SP.ai.compressPhotoFile(f, $('ai-ocr-contrast').checked).then(function (url) {
+    function processOcrFile(file) {
+      if (!file) return;
+      SP.ai.compressPhotoFile(file, $('ai-ocr-contrast').checked).then(function (url) {
         uiState.ocrDataUrl = url;
         var img = $('ai-ocr-preview-img');
         img.src = url;
@@ -672,7 +747,18 @@
       }).catch(function (err) {
         showToast(err.message, 'error');
       });
+    }
+    $('ai-ocr-file').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      uiState.ocrRawFile = f;
+      processOcrFile(f);
       e.target.value = '';
+    });
+    $('ai-ocr-contrast').addEventListener('change', function () {
+      if (uiState.ocrRawFile) {
+        processOcrFile(uiState.ocrRawFile);
+      }
     });
     $('btn-ai-ocr-run').addEventListener('click', function () {
       var errEl = $('ai-ocr-error');

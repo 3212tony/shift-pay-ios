@@ -204,6 +204,17 @@ body {
   animation: sp-toast-pop 0.18s ease-out;
 }
 
+/* Prevent iOS Safari auto-zoom on form focus */
+@media (max-width: 640px) {
+  input[type="text"],
+  input[type="number"],
+  input[type="password"],
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
   </style>
 </head>
 <body class="min-h-screen">
@@ -450,7 +461,10 @@ body {
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-500 mb-1">薪資加減調整 (±$)</label>
-              <input type="number" inputmode="numeric" id="set-salary-adj" placeholder="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold tabular-nums" />
+              <div class="flex items-center gap-1">
+                <button type="button" id="btn-adj-sign" title="切換正負號" class="w-9 h-[38px] rounded-xl bg-slate-100 border border-slate-200 text-xs font-extrabold text-slate-700 shrink-0">±</button>
+                <input type="number" id="set-salary-adj" placeholder="0" class="w-full min-w-0 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold tabular-nums" />
+              </div>
             </div>
           </div>
           <p class="text-[11px] text-slate-400">每個月時薪獨立記錄，新增未來月份會自動繼承上個月設定。</p>
@@ -485,9 +499,18 @@ body {
 
         <!-- Gemini AI API Settings -->
         <div class="ios-card p-3.5 space-y-2.5">
-          <div class="text-sm font-bold text-slate-900">AI API 設定（可選・僅存於本機）</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-sm font-bold text-slate-900">AI API 設定（可選・僅存於本機）</div>
+            <button type="button" id="btn-test-ai-api" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold shrink-0">🔌 測試連線</button>
+          </div>
           <input type="password" id="set-ai-key" placeholder="輸入 Gemini API Key" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
           <input type="text" id="set-ai-model" value="gemini-4-hydrogen" placeholder="模型名稱" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+          <div class="flex flex-wrap gap-1.5" id="set-ai-model-presets">
+            <button type="button" data-model-preset="gemini-4-hydrogen" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-semibold">gemini-4-hydrogen</button>
+            <button type="button" data-model-preset="gemini-3.8-flash" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-semibold">gemini-3.8-flash</button>
+            <button type="button" data-model-preset="gemini-3.6-flash" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-semibold">gemini-3.6-flash</button>
+          </div>
+          <div id="set-ai-test-result" class="hidden text-[11px] rounded-xl px-2.5 py-2"></div>
         </div>
 
         <!-- Cross-Month Summary -->
@@ -1198,7 +1221,73 @@ body {
         }
       }
     }
+    if (data && Array.isArray(data.outputs)) {
+      for (var k = data.outputs.length - 1; k >= 0; k--) {
+        var out = data.outputs[k];
+        if (out && out.type === 'text' && out.text) {
+          return out.text;
+        }
+      }
+    }
     return '';
+  }
+
+  function formatApiError(status, detail) {
+    var d = String(detail || '');
+    if (status === 400) {
+      if (/api key|invalid.*key/i.test(d)) {
+        return 'API Key 無效，請確認是否複製完整（含開頭字元，勿有空白）。';
+      }
+      return '請求格式錯誤（HTTP 400）：' + d.slice(0, 120);
+    }
+    if (status === 401 || status === 403) {
+      return 'API Key 權限不足或已停用（HTTP ' + status + '），請檢查金鑰限制設定是否允許 https://3212tony.github.io。';
+    }
+    if (status === 404) {
+      return '找不到此模型名稱（HTTP 404），請改選 gemini-4-hydrogen 或 gemini-3.8-flash。';
+    }
+    if (status === 429) {
+      return '已超過 API 呼叫額度或頻率上限（HTTP 429），請稍後再試。';
+    }
+    return 'Gemini API 錯誤（HTTP ' + status + '）：' + d.slice(0, 120);
+  }
+
+  function formatFetchError(err) {
+    var msg = err && err.message ? err.message : String(err || '未知錯誤');
+    if (/load failed|failed to fetch|networkerror/i.test(msg)) {
+      return '無法連線至 Google Gemini API（' + msg + '）。請確認網路連線正常、未開啟阻擋腳本，或先點擊「⚙️ 設定 → 測試 API 連線」。';
+    }
+    return msg;
+  }
+
+  function sendInteractionsRequest(key, model, input, responseFormat) {
+    var body = {
+      model: model,
+      input: input
+    };
+    if (responseFormat) {
+      body.response_format = responseFormat;
+    }
+    // IMPORTANT: Do NOT send custom headers like Api-Revision in browser fetch(),
+    // because Google's CORS preflight rejects them with HTTP 403 ("Load failed" on iOS Safari).
+    return fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': key
+      },
+      body: JSON.stringify(body)
+    }).then(function (resp) {
+      if (!resp.ok) {
+        return resp.text().then(function (t) {
+          var err = new Error(formatApiError(resp.status, t));
+          err.status = resp.status;
+          err.rawBody = t;
+          throw err;
+        });
+      }
+      return resp.json();
+    });
   }
 
   function callGemini(input, responseFormat) {
@@ -1206,32 +1295,24 @@ body {
     if (!key) {
       return Promise.reject(new Error('尚未填寫 Gemini API Key（可至右上角 ⚙️ 設定填寫）。'));
     }
-    var body = {
-      model: (aiCfg.model || 'gemini-4-hydrogen').trim(),
-      input: input
-    };
-    if (responseFormat) {
-      body.response_format = responseFormat;
-    }
-    return fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': key,
-        'Api-Revision': '2026-05-20'
-      },
-      body: JSON.stringify(body)
-    }).then(function (resp) {
-      if (!resp.ok) {
-        return resp.text().then(function (t) {
-          throw new Error('Gemini API 錯誤 HTTP ' + resp.status + '：' + t.slice(0, 120));
-        });
+    var model = (aiCfg.model || 'gemini-4-hydrogen').trim();
+    return sendInteractionsRequest(key, model, input, responseFormat).catch(function (err) {
+      // Fallback retry once without response_format if server rejects schema field (HTTP 400 non-key error)
+      if (responseFormat && err && err.status === 400 && !/api key|invalid.*key/i.test(err.rawBody || '')) {
+        return sendInteractionsRequest(key, model, input, null);
       }
-      return resp.json();
+      throw new Error(formatFetchError(err));
     }).then(function (data) {
       var text = extractTextFromInteraction(data);
-      if (!text) throw new Error('API 未回傳文字內容。');
+      if (!text) throw new Error('API 未回傳文字內容，請重試或換一個模型。');
       return text;
+    });
+  }
+
+  function testConnection() {
+    var model = (aiCfg.model || 'gemini-4-hydrogen').trim();
+    return callGemini('請只回覆：OK', null).then(function (reply) {
+      return { ok: true, model: model, reply: reply.trim().slice(0, 40) };
     });
   }
 
@@ -1584,7 +1665,8 @@ body {
     recognizePhoto: recognizePhoto,
     buildReconciliationText: buildReconciliationText,
     askSalaryAssistant: askSalaryAssistant,
-    applyPreviewItems: applyPreviewItems
+    applyPreviewItems: applyPreviewItems,
+    testConnection: testConnection
   };
 })();
 
@@ -1600,12 +1682,21 @@ body {
 
   var uiState = {
     editingDay: null,
+    daySheetDirty: false,
     activeAiTab: 'nlp', // 'nlp' | 'ocr' | 'chat'
     previewItems: [],
     ocrDataUrl: null,
+    ocrRawFile: null,
     toastTimer: null,
     rateEditing: false
   };
+
+  function ensureDayUndoPushed() {
+    if (!uiState.daySheetDirty && uiState.editingDay) {
+      SP.pushUndo('編輯 ' + uiState.editingDay + ' 日');
+      uiState.daySheetDirty = true;
+    }
+  }
 
   function $(id) {
     return document.getElementById(id);
@@ -1812,9 +1903,22 @@ body {
     }).join('');
   }
 
+  function renderDayChipHighlights(hours) {
+    var chipsWrap = $('day-sheet-chips');
+    if (!chipsWrap) return;
+    chipsWrap.querySelectorAll('[data-chip-hours]').forEach(function (btn) {
+      var h = SP.safeNonNeg(btn.getAttribute('data-chip-hours'), 0);
+      var active = Math.abs(hours - h) < 0.001;
+      btn.className = 'py-2.5 px-2 rounded-xl text-xs font-bold tabular-nums transition ' +
+        (active
+          ? 'bg-blue-600 text-white shadow-sm'
+          : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50');
+    });
+  }
+
   function openDaySheet(dayNum) {
     uiState.editingDay = dayNum;
-    SP.pushUndo('編輯 ' + dayNum + ' 日');
+    uiState.daySheetDirty = false;
     updateDaySheetUI();
     openSheet('sheet-day');
   }
@@ -2047,6 +2151,7 @@ body {
     $('day-sheet-chips').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-chip-hours]');
       if (!btn || !uiState.editingDay) return;
+      ensureDayUndoPushed();
       var rec = SP.getCurrentMonth();
       rec.days[uiState.editingDay].hours = SP.safeNonNeg(btn.getAttribute('data-chip-hours'), 0);
       SP.saveState();
@@ -2055,6 +2160,7 @@ body {
     });
     $('btn-day-minus').addEventListener('click', function () {
       if (!uiState.editingDay) return;
+      ensureDayUndoPushed();
       var rec = SP.getCurrentMonth();
       var dobj = rec.days[uiState.editingDay];
       dobj.hours = Math.max(0, Math.round((dobj.hours - 0.5) * 100) / 100);
@@ -2064,6 +2170,7 @@ body {
     });
     $('btn-day-plus').addEventListener('click', function () {
       if (!uiState.editingDay) return;
+      ensureDayUndoPushed();
       var rec = SP.getCurrentMonth();
       var dobj = rec.days[uiState.editingDay];
       dobj.hours = Math.min(24, Math.round((dobj.hours + 0.5) * 100) / 100);
@@ -2073,10 +2180,13 @@ body {
     });
     $('day-sheet-hours-input').addEventListener('input', function (e) {
       if (!uiState.editingDay) return;
+      ensureDayUndoPushed();
       var rec = SP.getCurrentMonth();
-      rec.days[uiState.editingDay].hours = Math.min(24, SP.safeNonNeg(e.target.value, 0));
+      var hrs = Math.min(24, SP.safeNonNeg(e.target.value, 0));
+      rec.days[uiState.editingDay].hours = hrs;
       SP.saveState();
       renderAll();
+      renderDayChipHighlights(hrs);
       var dp = SP.calcDayPay(rec.ym, rec.days[uiState.editingDay], rec.hourlyRate);
       $('day-sheet-pay-preview').textContent = dp.hours > 0
         ? SP.formatHours(dp.hours) + 'h × ' + SP.formatMoney(rec.hourlyRate) + (dp.isDouble ? ' × 2倍' : '') + ' ＝ ' + SP.formatMoney(dp.pay)
@@ -2084,6 +2194,7 @@ body {
     });
     $('day-sheet-double-toggle').addEventListener('change', function (e) {
       if (!uiState.editingDay) return;
+      ensureDayUndoPushed();
       var rec = SP.getCurrentMonth();
       var dobj = rec.days[uiState.editingDay];
       var holiday = SP.getTaiwanHoliday(SP.makeYMD(rec.ym, dobj.day));
@@ -2095,6 +2206,7 @@ body {
     });
     $('day-sheet-note').addEventListener('input', function (e) {
       if (!uiState.editingDay) return;
+      ensureDayUndoPushed();
       var rec = SP.getCurrentMonth();
       rec.days[uiState.editingDay].note = e.target.value;
       SP.saveState();
@@ -2102,6 +2214,7 @@ body {
     });
     $('btn-day-clear').addEventListener('click', function () {
       if (!uiState.editingDay) return;
+      ensureDayUndoPushed();
       var rec = SP.getCurrentMonth();
       rec.days[uiState.editingDay].hours = 0;
       rec.days[uiState.editingDay].doublePayOverride = null;
@@ -2153,6 +2266,15 @@ body {
       SP.saveState();
       renderAll();
     });
+    $('btn-adj-sign').addEventListener('click', function () {
+      var rec = SP.getCurrentMonth();
+      var cur = SP.safeNum($('set-salary-adj').value, 0);
+      var next = cur === 0 ? -100 : -cur;
+      rec.salaryAdjustment = next;
+      $('set-salary-adj').value = String(next);
+      SP.saveState();
+      renderAll();
+    });
     $('set-auto-holiday').addEventListener('change', function (e) {
       SP.getState().autoHolidayDoublePay = Boolean(e.target.checked);
       SP.saveState();
@@ -2166,6 +2288,15 @@ body {
       SP.saveState();
     });
     $('btn-apply-weekly').addEventListener('click', function () {
+      var rec = SP.getCurrentMonth();
+      var hasAny = false;
+      for (var w = 0; w < 7; w++) {
+        if (SP.safeNonNeg(rec.weeklyTemplate[w], 0) > 0) { hasAny = true; break; }
+      }
+      if (!hasAny) {
+        showToast('請先填入至少一天的每週固定時數', 'warn');
+        return;
+      }
       var n = SP.applyWeeklyTemplateToMonth(false);
       renderAll();
       showToast('已將每週固定時數填入 ' + n + ' 個空白日');
@@ -2177,6 +2308,33 @@ body {
     $('set-ai-model').addEventListener('input', function (e) {
       SP.ai.cfg.model = e.target.value;
       SP.ai.saveConfig();
+    });
+    $('set-ai-model-presets').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-model-preset]');
+      if (!btn) return;
+      var m = btn.getAttribute('data-model-preset');
+      $('set-ai-model').value = m;
+      SP.ai.cfg.model = m;
+      SP.ai.saveConfig();
+      showToast('已切換模型：' + m);
+    });
+    $('btn-test-ai-api').addEventListener('click', function () {
+      var btn = $('btn-test-ai-api');
+      var resEl = $('set-ai-test-result');
+      btn.disabled = true;
+      btn.textContent = '測試中...';
+      resEl.className = 'text-[11px] rounded-xl px-2.5 py-2 bg-slate-100 text-slate-600';
+      resEl.textContent = '正在連線至 Google Gemini API...';
+      SP.ai.testConnection().then(function (r) {
+        resEl.className = 'text-[11px] rounded-xl px-2.5 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold';
+        resEl.textContent = '✅ 連線成功！（模型：' + r.model + '，回覆：' + r.reply + '）';
+      }).catch(function (err) {
+        resEl.className = 'text-[11px] rounded-xl px-2.5 py-2 bg-rose-50 text-rose-700 border border-rose-200';
+        resEl.textContent = '❌ ' + (err.message || '連線失敗');
+      }).finally(function () {
+        btn.disabled = false;
+        btn.textContent = '🔌 測試連線';
+      });
     });
     $('btn-settings-undo').addEventListener('click', function () {
       var lbl = SP.undo();
@@ -2252,10 +2410,9 @@ body {
     });
 
     // AI Tab 2: Photo OCR + Offline JSON Bridge
-    $('ai-ocr-file').addEventListener('change', function (e) {
-      var f = e.target.files && e.target.files[0];
-      if (!f) return;
-      SP.ai.compressPhotoFile(f, $('ai-ocr-contrast').checked).then(function (url) {
+    function processOcrFile(file) {
+      if (!file) return;
+      SP.ai.compressPhotoFile(file, $('ai-ocr-contrast').checked).then(function (url) {
         uiState.ocrDataUrl = url;
         var img = $('ai-ocr-preview-img');
         img.src = url;
@@ -2264,7 +2421,18 @@ body {
       }).catch(function (err) {
         showToast(err.message, 'error');
       });
+    }
+    $('ai-ocr-file').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      uiState.ocrRawFile = f;
+      processOcrFile(f);
       e.target.value = '';
+    });
+    $('ai-ocr-contrast').addEventListener('change', function () {
+      if (uiState.ocrRawFile) {
+        processOcrFile(uiState.ocrRawFile);
+      }
     });
     $('btn-ai-ocr-run').addEventListener('click', function () {
       var errEl = $('ai-ocr-error');

@@ -84,7 +84,73 @@
         }
       }
     }
+    if (data && Array.isArray(data.outputs)) {
+      for (var k = data.outputs.length - 1; k >= 0; k--) {
+        var out = data.outputs[k];
+        if (out && out.type === 'text' && out.text) {
+          return out.text;
+        }
+      }
+    }
     return '';
+  }
+
+  function formatApiError(status, detail) {
+    var d = String(detail || '');
+    if (status === 400) {
+      if (/api key|invalid.*key/i.test(d)) {
+        return 'API Key 無效，請確認是否複製完整（含開頭字元，勿有空白）。';
+      }
+      return '請求格式錯誤（HTTP 400）：' + d.slice(0, 120);
+    }
+    if (status === 401 || status === 403) {
+      return 'API Key 權限不足或已停用（HTTP ' + status + '），請檢查金鑰限制設定是否允許 https://3212tony.github.io。';
+    }
+    if (status === 404) {
+      return '找不到此模型名稱（HTTP 404），請改選 gemini-4-hydrogen 或 gemini-3.8-flash。';
+    }
+    if (status === 429) {
+      return '已超過 API 呼叫額度或頻率上限（HTTP 429），請稍後再試。';
+    }
+    return 'Gemini API 錯誤（HTTP ' + status + '）：' + d.slice(0, 120);
+  }
+
+  function formatFetchError(err) {
+    var msg = err && err.message ? err.message : String(err || '未知錯誤');
+    if (/load failed|failed to fetch|networkerror/i.test(msg)) {
+      return '無法連線至 Google Gemini API（' + msg + '）。請確認網路連線正常、未開啟阻擋腳本，或先點擊「⚙️ 設定 → 測試 API 連線」。';
+    }
+    return msg;
+  }
+
+  function sendInteractionsRequest(key, model, input, responseFormat) {
+    var body = {
+      model: model,
+      input: input
+    };
+    if (responseFormat) {
+      body.response_format = responseFormat;
+    }
+    // IMPORTANT: Do NOT send custom headers like Api-Revision in browser fetch(),
+    // because Google's CORS preflight rejects them with HTTP 403 ("Load failed" on iOS Safari).
+    return fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': key
+      },
+      body: JSON.stringify(body)
+    }).then(function (resp) {
+      if (!resp.ok) {
+        return resp.text().then(function (t) {
+          var err = new Error(formatApiError(resp.status, t));
+          err.status = resp.status;
+          err.rawBody = t;
+          throw err;
+        });
+      }
+      return resp.json();
+    });
   }
 
   function callGemini(input, responseFormat) {
@@ -92,32 +158,24 @@
     if (!key) {
       return Promise.reject(new Error('尚未填寫 Gemini API Key（可至右上角 ⚙️ 設定填寫）。'));
     }
-    var body = {
-      model: (aiCfg.model || 'gemini-4-hydrogen').trim(),
-      input: input
-    };
-    if (responseFormat) {
-      body.response_format = responseFormat;
-    }
-    return fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': key,
-        'Api-Revision': '2026-05-20'
-      },
-      body: JSON.stringify(body)
-    }).then(function (resp) {
-      if (!resp.ok) {
-        return resp.text().then(function (t) {
-          throw new Error('Gemini API 錯誤 HTTP ' + resp.status + '：' + t.slice(0, 120));
-        });
+    var model = (aiCfg.model || 'gemini-4-hydrogen').trim();
+    return sendInteractionsRequest(key, model, input, responseFormat).catch(function (err) {
+      // Fallback retry once without response_format if server rejects schema field (HTTP 400 non-key error)
+      if (responseFormat && err && err.status === 400 && !/api key|invalid.*key/i.test(err.rawBody || '')) {
+        return sendInteractionsRequest(key, model, input, null);
       }
-      return resp.json();
+      throw new Error(formatFetchError(err));
     }).then(function (data) {
       var text = extractTextFromInteraction(data);
-      if (!text) throw new Error('API 未回傳文字內容。');
+      if (!text) throw new Error('API 未回傳文字內容，請重試或換一個模型。');
       return text;
+    });
+  }
+
+  function testConnection() {
+    var model = (aiCfg.model || 'gemini-4-hydrogen').trim();
+    return callGemini('請只回覆：OK', null).then(function (reply) {
+      return { ok: true, model: model, reply: reply.trim().slice(0, 40) };
     });
   }
 
@@ -470,6 +528,7 @@
     recognizePhoto: recognizePhoto,
     buildReconciliationText: buildReconciliationText,
     askSalaryAssistant: askSalaryAssistant,
-    applyPreviewItems: applyPreviewItems
+    applyPreviewItems: applyPreviewItems,
+    testConnection: testConnection
   };
 })();

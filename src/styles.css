@@ -191,3 +191,14 @@ body {
 .sp-toast {
   animation: sp-toast-pop 0.18s ease-out;
 }
+
+/* Prevent iOS Safari auto-zoom on form focus */
+@media (max-width: 640px) {
+  input[type="text"],
+  input[type="number"],
+  input[type="password"],
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
