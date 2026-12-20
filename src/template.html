@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ShiftPay" />
+  <meta name="theme-color" content="#f2f2f7" />
+  <title>ShiftPay｜極簡個人排班記薪</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+/*__INLINE_CSS__*/
+  </style>
+</head>
+<body class="min-h-screen">
+  <!-- Clean iOS Sticky Top Bar -->
+  <header class="ios-header sticky top-0 z-30">
+    <div class="max-w-lg mx-auto px-3 pb-2 flex items-center justify-between gap-2">
+      <!-- Month Switcher -->
+      <div class="flex items-center gap-1 bg-white/90 rounded-full px-1 py-1 shadow-sm border border-slate-200/70">
+        <button type="button" id="btn-prev-month" aria-label="上個月" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold">◀</button>
+        <div class="relative px-1.5 flex items-center">
+          <span id="header-month-label" class="text-sm font-extrabold tabular-nums text-slate-900 whitespace-nowrap pointer-events-none">2026年12月</span>
+          <input type="month" id="header-month-input" aria-label="選擇月份" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
+        </div>
+        <button type="button" id="btn-next-month" aria-label="下個月" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold">▶</button>
+      </div>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btn-today-month" class="px-2.5 h-9 rounded-full bg-white/90 border border-slate-200/70 text-xs font-bold text-blue-600 shadow-sm whitespace-nowrap">本月</button>
+        <button type="button" id="btn-open-ai" class="px-3 h-9 rounded-full bg-gradient-to-r from-indigo-600 to-blue-600 text-white text-xs font-bold shadow-sm whitespace-nowrap">✨ AI</button>
+        <button type="button" id="btn-open-settings" aria-label="設定" class="w-9 h-9 rounded-full bg-white/90 border border-slate-200/70 text-slate-700 flex items-center justify-center shadow-sm text-sm">⚙️</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Minimalist Content -->
+  <main class="max-w-lg mx-auto px-3 pt-3 page-pb space-y-3">
+    <!-- Salary Hero Card -->
+    <section class="ios-card p-4 space-y-3">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="text-xs font-semibold text-slate-400">本月預估薪資</div>
+          <div id="hero-total-pay" class="text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums mt-0.5">$0</div>
+          <div id="hero-adj-badge" class="hidden inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold"></div>
+        </div>
+
+        <!-- Tappable Per-Month Hourly Rate Pill -->
+        <div class="shrink-0">
+          <button type="button" id="hero-rate-pill" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">
+            <span>時薪</span>
+            <span id="hero-rate-value" class="text-blue-600 tabular-nums">$200</span>
+            <span class="text-slate-400 text-[11px]">✎</span>
+          </button>
+          <div id="hero-rate-edit-wrap" class="hidden flex items-center gap-1 bg-slate-100 rounded-full p-1">
+            <input type="number" inputmode="decimal" min="0" id="hero-rate-input" class="w-16 px-2 py-1 text-xs font-bold tabular-nums rounded-full bg-white border border-blue-400 focus:outline-none" />
+            <button type="button" id="btn-hero-rate-save" class="px-2.5 py-1 rounded-full bg-blue-600 text-white text-[11px] font-bold">確定</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+        <div class="text-center">
+          <div class="text-[11px] font-medium text-slate-400">總工時</div>
+          <div id="hero-hours" class="text-base font-extrabold text-slate-900 tabular-nums">0h</div>
+        </div>
+        <div class="text-center border-x border-slate-100">
+          <div class="text-[11px] font-medium text-slate-400">上班天數</div>
+          <div id="hero-workdays" class="text-base font-extrabold text-slate-900 tabular-nums">0 天</div>
+        </div>
+        <div class="text-center">
+          <div class="text-[11px] font-medium text-slate-400">雙薪天數</div>
+          <div id="hero-doubledays" class="text-base font-extrabold text-amber-600 tabular-nums">0 天</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fixed Clean Monthly Calendar -->
+    <section class="ios-card p-3 space-y-2">
+      <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400">
+        <div>一</div>
+        <div>二</div>
+        <div>三</div>
+        <div>四</div>
+        <div>五</div>
+        <div class="text-rose-400">六</div>
+        <div class="text-rose-400">日</div>
+      </div>
+      <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+      <div class="flex items-center justify-between pt-1">
+        <span class="text-[11px] text-slate-400">點日期即可調整工時與雙薪</span>
+        <button type="button" id="btn-quick-undo" class="hidden px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">↩ 復原</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- iOS Bottom Sheet: Day Hours & Double Pay Editor -->
+  <div id="sheet-day" class="hidden sheet-backdrop">
+    <div class="sheet-panel safe-pb">
+      <div class="sheet-grabber"></div>
+      <div class="px-4 pb-4 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 id="day-sheet-title" class="text-lg font-extrabold text-slate-900">12月25日（週五）</h3>
+              <span id="day-sheet-holiday" class="hidden px-2 py-0.5 rounded-full bg-rose-100 text-rose-600 text-[11px] font-bold">國定假日</span>
+            </div>
+            <div id="day-sheet-pay-preview" class="text-xs font-bold text-blue-600 tabular-nums mt-0.5">本日休假（$0）</div>
+          </div>
+          <button type="button" data-close-sheet="sheet-day" class="w-8 h-8 rounded-full bg-slate-200/80 text-slate-600 font-bold text-sm">✕</button>
+        </div>
+
+        <!-- Stepper + Direct Input -->
+        <div class="ios-card p-3 flex items-center justify-between gap-3">
+          <button type="button" id="btn-day-minus" class="w-14 h-11 rounded-2xl bg-slate-100 active:bg-slate-200 text-slate-800 font-extrabold text-sm">−0.5</button>
+          <div class="flex items-baseline gap-1">
+            <input type="number" inputmode="decimal" step="0.5" min="0" max="24" id="day-sheet-hours-input" class="w-20 text-center text-3xl font-extrabold tabular-nums text-slate-900 bg-transparent focus:outline-none border-b-2 border-slate-200 focus:border-blue-500" />
+            <span class="text-sm font-bold text-slate-400">h</span>
+          </div>
+          <button type="button" id="btn-day-plus" class="w-14 h-11 rounded-2xl bg-blue-50 active:bg-blue-100 text-blue-700 font-extrabold text-sm">+0.5</button>
+        </div>
+
+        <!-- 1-Tap Hour Chips -->
+        <div id="day-sheet-chips" class="grid grid-cols-4 gap-2"></div>
+
+        <!-- 2x Double Pay Switch -->
+        <div class="ios-card px-4 py-3 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold text-slate-900">2× 雙薪計費</div>
+            <div id="day-sheet-double-desc" class="text-[11px] text-slate-500">國定假日自動開啟，平日可手動開啟</div>
+          </div>
+          <label class="ios-switch">
+            <input type="checkbox" id="day-sheet-double-toggle" />
+            <span class="ios-switch-track amber"></span>
+          </label>
+        </div>
+
+        <!-- Optional Note -->
+        <input type="text" id="day-sheet-note" placeholder="選填備註（例如：支援、換班）" class="w-full px-4 py-3 rounded-2xl bg-white text-sm border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" id="btn-day-clear" class="px-4 py-3 rounded-2xl bg-rose-50 text-rose-600 text-sm font-bold">清除</button>
+          <button type="button" data-close-sheet="sheet-day" class="flex-1 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold">完成</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS Bottom Sheet: Expanded AI Assistant -->
+  <div id="sheet-ai" class="hidden sheet-backdrop">
+    <div class="sheet-panel safe-pb">
+      <div class="sheet-grabber"></div>
+      <div class="px-4 pb-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="space-y-0.5">
+            <h3 class="text-lg font-extrabold text-slate-900">✨ AI 排班小助手</h3>
+            <span id="ai-key-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">離線快捷模式</span>
+          </div>
+          <button type="button" data-close-sheet="sheet-ai" class="w-8 h-8 rounded-full bg-slate-200/80 text-slate-600 font-bold text-sm">✕</button>
+        </div>
+
+        <!-- 3 AI Tabs -->
+        <div class="grid grid-cols-3 gap-1 bg-slate-200/70 p-1 rounded-2xl">
+          <button type="button" id="ai-tab-btn-nlp">💬 一句話排班</button>
+          <button type="button" id="ai-tab-btn-ocr">📷 拍照辨識</button>
+          <button type="button" id="ai-tab-btn-chat">💡 薪資問答</button>
+        </div>
+
+        <!-- AI Tab 1: Natural Language -->
+        <div id="ai-tab-panel-nlp" class="space-y-2.5">
+          <p class="text-xs text-slate-500">直接輸入（或用 iOS 鍵盤語音聽寫）排班需求，會先產生預覽清單確認後才寫入：</p>
+          <textarea id="ai-nlp-input" rows="3" placeholder="例如：3號 7.5小時，4號 6小時雙薪，5號休假，週二四 8小時" class="w-full p-3 rounded-2xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <div id="ai-nlp-error" class="hidden text-xs bg-rose-50 text-rose-600 border border-rose-200 rounded-xl p-2.5"></div>
+          <button type="button" id="btn-ai-nlp-run" class="w-full py-3 rounded-2xl bg-blue-600 text-white text-sm font-bold shadow-sm">✨ 解析並預覽套用</button>
+        </div>
+
+        <!-- AI Tab 2: Vision OCR -->
+        <div id="ai-tab-panel-ocr" class="hidden space-y-2.5">
+          <div class="flex items-center gap-2">
+            <label class="flex-1 py-2.5 rounded-2xl bg-white border border-slate-200 text-center text-xs font-bold text-slate-800 cursor-pointer">
+              📸 拍照 / 選取班表
+              <input type="file" accept="image/*" id="ai-ocr-file" class="hidden" />
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-white border border-slate-200 rounded-2xl px-3 py-2.5">
+              <input type="checkbox" id="ai-ocr-contrast" checked class="rounded text-blue-600" />強化對比
+            </label>
+          </div>
+          <img id="ai-ocr-preview-img" alt="班表預覽" class="hidden w-full max-h-44 object-contain rounded-2xl bg-white border border-slate-200" />
+          <button type="button" id="btn-ai-ocr-run" class="w-full py-2.5 rounded-2xl bg-indigo-600 text-white text-xs font-bold">📷 執行照片辨識（需 API Key）</button>
+
+          <div class="border-t border-slate-200 pt-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-slate-500">免金鑰離線橋接</span>
+              <button type="button" id="btn-ai-ocr-copy-prompt" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-blue-600">複製 Prompt</button>
+            </div>
+            <textarea id="ai-ocr-json-input" rows="3" placeholder='貼上外部 AI 回傳的 JSON：{ "items": [ { "day": 3, "hours": 7.5, "doublePay": false } ] }' class="w-full p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-mono"></textarea>
+            <button type="button" id="btn-ai-ocr-paste-json" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">解析 JSON 並預覽</button>
+          </div>
+          <div id="ai-ocr-error" class="hidden text-xs bg-rose-50 text-rose-600 border border-rose-200 rounded-xl p-2.5"></div>
+        </div>
+
+        <!-- AI Tab 3: Salary Assistant / Reconciliation -->
+        <div id="ai-tab-panel-chat" class="hidden space-y-2.5">
+          <div id="ai-chat-quick" class="flex flex-wrap gap-1.5">
+            <button type="button" data-quick-q="生成本月對帳明細" class="px-2.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700">📄 生成對帳明細</button>
+            <button type="button" data-quick-q="我想多賺 5000 元還需要幾小時？" class="px-2.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700">💰 多賺 $5,000 要幾小時？</button>
+            <button type="button" data-quick-q="本月工時與雙薪總結" class="px-2.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700">📊 本月總結</button>
+          </div>
+          <textarea id="ai-chat-input" rows="2" placeholder="問點什麼..." class="w-full p-3 rounded-2xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <button type="button" id="btn-ai-chat-run" class="w-full py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-bold">送出提問</button>
+          <pre id="ai-chat-output" class="hidden whitespace-pre-wrap text-xs bg-white border border-slate-200 rounded-2xl p-3 text-slate-700 max-h-56 overflow-y-auto font-sans leading-relaxed"></pre>
+          <button type="button" id="btn-ai-chat-copy" class="hidden w-full py-2 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold">複製以上內容</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS Bottom Sheet: AI Safe Preview Checklist -->
+  <div id="sheet-ai-preview" class="hidden sheet-backdrop">
+    <div class="sheet-panel safe-pb">
+      <div class="sheet-grabber"></div>
+      <div class="px-4 pb-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">確認套用至月曆</h3>
+            <p class="text-[11px] text-slate-500">可先微調時數、雙薪或取消勾選</p>
+          </div>
+          <button type="button" data-close-sheet="sheet-ai-preview" class="w-8 h-8 rounded-full bg-slate-200/80 text-slate-600 font-bold text-sm">✕</button>
+        </div>
+        <div id="ai-preview-list" class="space-y-2 max-h-[50vh] overflow-y-auto"></div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" data-close-sheet="sheet-ai-preview" class="px-4 py-3 rounded-2xl bg-slate-200 text-slate-700 text-sm font-bold">取消</button>
+          <button type="button" id="btn-ai-preview-apply" class="flex-1 py-3 rounded-2xl bg-emerald-600 text-white text-sm font-bold">套用勾選結果</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS Bottom Sheet: Tucked-Away Settings -->
+  <div id="sheet-settings" class="hidden sheet-backdrop">
+    <div class="sheet-panel safe-pb">
+      <div class="sheet-grabber"></div>
+      <div class="px-4 pb-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-lg font-extrabold text-slate-900">⚙️ 設定（<span id="set-month-label" class="tabular-nums">2026-12</span>）</h3>
+          <button type="button" data-close-sheet="sheet-settings" class="w-8 h-8 rounded-full bg-slate-200/80 text-slate-600 font-bold text-sm">✕</button>
+        </div>
+
+        <!-- Monthly Rate & Adjustment -->
+        <div class="ios-card p-3.5 space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">本月時薪 ($)</label>
+              <input type="number" inputmode="decimal" min="0" id="set-hourly-rate" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">薪資加減調整 (±$)</label>
+              <input type="number" inputmode="numeric" id="set-salary-adj" placeholder="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold tabular-nums" />
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400">每個月時薪獨立記錄，新增未來月份會自動繼承上個月設定。</p>
+        </div>
+
+        <!-- Taiwan National Holiday Auto-Double-Pay -->
+        <div class="ios-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold text-slate-900">國定假日自動雙薪</div>
+              <div class="text-[11px] text-slate-500">內建 2025–2028 台灣國定假日</div>
+            </div>
+            <label class="ios-switch">
+              <input type="checkbox" id="set-auto-holiday" checked />
+              <span class="ios-switch-track"></span>
+            </label>
+          </div>
+          <div id="set-month-holidays" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Weekly Fixed Hours Template -->
+        <div class="ios-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold text-slate-900">每週固定重複時數</div>
+              <div class="text-[11px] text-slate-500">填入後可一鍵套用至本月空白日</div>
+            </div>
+            <button type="button" id="btn-apply-weekly" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold shrink-0">套用</button>
+          </div>
+          <div id="set-weekly-grid" class="grid grid-cols-7 gap-1"></div>
+        </div>
+
+        <!-- Gemini AI API Settings -->
+        <div class="ios-card p-3.5 space-y-2.5">
+          <div class="text-sm font-bold text-slate-900">AI API 設定（可選・僅存於本機）</div>
+          <input type="password" id="set-ai-key" placeholder="輸入 Gemini API Key" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+          <input type="text" id="set-ai-model" value="gemini-4-hydrogen" placeholder="模型名稱" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+        </div>
+
+        <!-- Cross-Month Summary -->
+        <div class="ios-card p-3.5 space-y-2">
+          <div class="text-sm font-bold text-slate-900">跨月薪資紀錄總表</div>
+          <div id="set-cross-years" class="space-y-1.5"></div>
+          <div id="set-cross-months" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+        </div>
+
+        <!-- Backup & Utilities -->
+        <div class="ios-card p-3.5 space-y-2">
+          <button type="button" id="btn-settings-undo" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold disabled:opacity-40">↩ 復原上一步</button>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btn-backup-export" class="py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">匯出備份 JSON</button>
+            <label class="py-2.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold text-center cursor-pointer">
+              匯入還原
+              <input type="file" accept="application/json,.json" id="input-backup-import" class="hidden" />
+            </label>
+          </div>
+          <button type="button" id="btn-settings-clear-month" class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">清空本月工時紀錄</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="sp-toast" class="hidden"></div>
+
+  <script>
+/*__INLINE_JS__*/
+  </script>
+</body>
+</html>

@@ -1,0 +1,2377 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ShiftPay" />
+  <meta name="theme-color" content="#f2f2f7" />
+  <title>ShiftPay｜極簡個人排班記薪</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+/* ShiftPay iOS — Minimalist Apple-inspired Styles & Safe Areas */
+:root {
+  color-scheme: light;
+  --sp-bg: #f2f2f7;
+  --sp-card: #ffffff;
+  --sp-accent: #007aff;
+  --sp-holiday: #ff3b30;
+  --sp-double: #d97706;
+  --sp-safe-top: env(safe-area-inset-top, 0px);
+  --sp-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--sp-bg);
+  color: #1c1c1e;
+  overflow-x: clip;
+  max-width: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.ios-header {
+  padding-top: max(8px, var(--sp-safe-top));
+  background: rgba(242, 242, 247, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(60, 60, 67, 0.12);
+}
+
+.ios-card {
+  background: var(--sp-card);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.03);
+}
+
+.safe-pb {
+  padding-bottom: max(20px, var(--sp-safe-bottom));
+}
+
+.page-pb {
+  padding-bottom: calc(36px + var(--sp-safe-bottom));
+}
+
+/* Calendar cell touch feel */
+.sp-day-cell {
+  min-height: 64px;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+@media (min-width: 640px) {
+  .sp-day-cell {
+    min-height: 78px;
+  }
+}
+.sp-day-cell:active {
+  transform: scale(0.95);
+}
+
+/* iOS Bottom Sheet Backdrop & Panel */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.36);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 1;
+  transition: opacity 0.18s ease;
+}
+@media (min-width: 640px) {
+  .sheet-backdrop {
+    align-items: center;
+    padding: 16px;
+  }
+}
+.sheet-panel {
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  background: #f2f2f7;
+  border-radius: 24px 24px 0 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.14);
+  animation: sp-sheet-up 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 640px) {
+  .sheet-panel {
+    border-radius: 24px;
+    max-height: 86vh;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+  }
+}
+@keyframes sp-sheet-up {
+  from {
+    transform: translateY(28px);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.sheet-grabber {
+  width: 36px;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(60, 60, 67, 0.25);
+  margin: 8px auto 4px;
+}
+
+/* iOS Toggle Switch */
+.ios-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 51px;
+  height: 31px;
+  flex-shrink: 0;
+}
+.ios-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.ios-switch-track {
+  position: absolute;
+  inset: 0;
+  background: #e5e5ea;
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+  cursor: pointer;
+}
+.ios-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ios-switch input:checked + .ios-switch-track {
+  background: #34c759;
+}
+.ios-switch input:checked + .ios-switch-track.amber {
+  background: #f59e0b;
+}
+.ios-switch input:checked + .ios-switch-track::after {
+  transform: translateX(20px);
+}
+
+/* Hide scrollbars cleanly */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Toast */
+@keyframes sp-toast-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+.sp-toast {
+  animation: sp-toast-pop 0.18s ease-out;
+}
+
+  </style>
+</head>
+<body class="min-h-screen">
+  <!-- Clean iOS Sticky Top Bar -->
+  <header class="ios-header sticky top-0 z-30">
+    <div class="max-w-lg mx-auto px-3 pb-2 flex items-center justify-between gap-2">
+      <!-- Month Switcher -->
+      <div class="flex items-center gap-1 bg-white/90 rounded-full px-1 py-1 shadow-sm border border-slate-200/70">
+        <button type="button" id="btn-prev-month" aria-label="上個月" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold">◀</button>
+        <div class="relative px-1.5 flex items-center">
+          <span id="header-month-label" class="text-sm font-extrabold tabular-nums text-slate-900 whitespace-nowrap pointer-events-none">2026年12月</span>
+          <input type="month" id="header-month-input" aria-label="選擇月份" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
+        </div>
+        <button type="button" id="btn-next-month" aria-label="下個月" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs font-bold">▶</button>
+      </div>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btn-today-month" class="px-2.5 h-9 rounded-full bg-white/90 border border-slate-200/70 text-xs font-bold text-blue-600 shadow-sm whitespace-nowrap">本月</button>
+        <button type="button" id="btn-open-ai" class="px-3 h-9 rounded-full bg-gradient-to-r from-indigo-600 to-blue-600 text-white text-xs font-bold shadow-sm whitespace-nowrap">✨ AI</button>
+        <button type="button" id="btn-open-settings" aria-label="設定" class="w-9 h-9 rounded-full bg-white/90 border border-slate-200/70 text-slate-700 flex items-center justify-center shadow-sm text-sm">⚙️</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Minimalist Content -->
+  <main class="max-w-lg mx-auto px-3 pt-3 page-pb space-y-3">
+    <!-- Salary Hero Card -->
+    <section class="ios-card p-4 space-y-3">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="text-xs font-semibold text-slate-400">本月預估薪資</div>
+          <div id="hero-total-pay" class="text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums mt-0.5">$0</div>
+          <div id="hero-adj-badge" class="hidden inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold"></div>
+        </div>
+
+        <!-- Tappable Per-Month Hourly Rate Pill -->
+        <div class="shrink-0">
+          <button type="button" id="hero-rate-pill" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">
+            <span>時薪</span>
+            <span id="hero-rate-value" class="text-blue-600 tabular-nums">$200</span>
+            <span class="text-slate-400 text-[11px]">✎</span>
+          </button>
+          <div id="hero-rate-edit-wrap" class="hidden flex items-center gap-1 bg-slate-100 rounded-full p-1">
+            <input type="number" inputmode="decimal" min="0" id="hero-rate-input" class="w-16 px-2 py-1 text-xs font-bold tabular-nums rounded-full bg-white border border-blue-400 focus:outline-none" />
+            <button type="button" id="btn-hero-rate-save" class="px-2.5 py-1 rounded-full bg-blue-600 text-white text-[11px] font-bold">確定</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+        <div class="text-center">
+          <div class="text-[11px] font-medium text-slate-400">總工時</div>
+          <div id="hero-hours" class="text-base font-extrabold text-slate-900 tabular-nums">0h</div>
+        </div>
+        <div class="text-center border-x border-slate-100">
+          <div class="text-[11px] font-medium text-slate-400">上班天數</div>
+          <div id="hero-workdays" class="text-base font-extrabold text-slate-900 tabular-nums">0 天</div>
+        </div>
+        <div class="text-center">
+          <div class="text-[11px] font-medium text-slate-400">雙薪天數</div>
+          <div id="hero-doubledays" class="text-base font-extrabold text-amber-600 tabular-nums">0 天</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fixed Clean Monthly Calendar -->
+    <section class="ios-card p-3 space-y-2">
+      <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400">
+        <div>一</div>
+        <div>二</div>
+        <div>三</div>
+        <div>四</div>
+        <div>五</div>
+        <div class="text-rose-400">六</div>
+        <div class="text-rose-400">日</div>
+      </div>
+      <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+      <div class="flex items-center justify-between pt-1">
+        <span class="text-[11px] text-slate-400">點日期即可調整工時與雙薪</span>
+        <button type="button" id="btn-quick-undo" class="hidden px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">↩ 復原</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- iOS Bottom Sheet: Day Hours & Double Pay Editor -->
+  <div id="sheet-day" class="hidden sheet-backdrop">
+    <div class="sheet-panel safe-pb">
+      <div class="sheet-grabber"></div>
+      <div class="px-4 pb-4 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 id="day-sheet-title" class="text-lg font-extrabold text-slate-900">12月25日（週五）</h3>
+              <span id="day-sheet-holiday" class="hidden px-2 py-0.5 rounded-full bg-rose-100 text-rose-600 text-[11px] font-bold">國定假日</span>
+            </div>
+            <div id="day-sheet-pay-preview" class="text-xs font-bold text-blue-600 tabular-nums mt-0.5">本日休假（$0）</div>
+          </div>
+          <button type="button" data-close-sheet="sheet-day" class="w-8 h-8 rounded-full bg-slate-200/80 text-slate-600 font-bold text-sm">✕</button>
+        </div>
+
+        <!-- Stepper + Direct Input -->
+        <div class="ios-card p-3 flex items-center justify-between gap-3">
+          <button type="button" id="btn-day-minus" class="w-14 h-11 rounded-2xl bg-slate-100 active:bg-slate-200 text-slate-800 font-extrabold text-sm">−0.5</button>
+          <div class="flex items-baseline gap-1">
+            <input type="number" inputmode="decimal" step="0.5" min="0" max="24" id="day-sheet-hours-input" class="w-20 text-center text-3xl font-extrabold tabular-nums text-slate-900 bg-transparent focus:outline-none border-b-2 border-slate-200 focus:border-blue-500" />
+            <span class="text-sm font-bold text-slate-400">h</span>
+          </div>
+          <button type="button" id="btn-day-plus" class="w-14 h-11 rounded-2xl bg-blue-50 active:bg-blue-100 text-blue-700 font-extrabold text-sm">+0.5</button>
+        </div>
+
+        <!-- 1-Tap Hour Chips -->
+        <div id="day-sheet-chips" class="grid grid-cols-4 gap-2"></div>
+
+        <!-- 2x Double Pay Switch -->
+        <div class="ios-card px-4 py-3 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold text-slate-900">2× 雙薪計費</div>
+            <div id="day-sheet-double-desc" class="text-[11px] text-slate-500">國定假日自動開啟，平日可手動開啟</div>
+          </div>
+          <label class="ios-switch">
+            <input type="checkbox" id="day-sheet-double-toggle" />
+            <span class="ios-switch-track amber"></span>
+          </label>
+        </div>
+
+        <!-- Optional Note -->
+        <input type="text" id="day-sheet-note" placeholder="選填備註（例如：支援、換班）" class="w-full px-4 py-3 rounded-2xl bg-white text-sm border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" id="btn-day-clear" class="px-4 py-3 rounded-2xl bg-rose-50 text-rose-600 text-sm font-bold">清除</button>
+          <button type="button" data-close-sheet="sheet-day" class="flex-1 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold">完成</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS Bottom Sheet: Expanded AI Assistant -->
+  <div id="sheet-ai" class="hidden sheet-backdrop">
+    <div class="sheet-panel safe-pb">
+      <div class="sheet-grabber"></div>
+      <div class="px-4 pb-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="space-y-0.5">
+            <h3 class="text-lg font-extrabold text-slate-900">✨ AI 排班小助手</h3>
+            <span id="ai-key-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">離線快捷模式</span>
+          </div>
+          <button type="button" data-close-sheet="sheet-ai" class="w-8 h-8 rounded-full bg-slate-200/80 text-slate-600 font-bold text-sm">✕</button>
+        </div>
+
+        <!-- 3 AI Tabs -->
+        <div class="grid grid-cols-3 gap-1 bg-slate-200/70 p-1 rounded-2xl">
+          <button type="button" id="ai-tab-btn-nlp">💬 一句話排班</button>
+          <button type="button" id="ai-tab-btn-ocr">📷 拍照辨識</button>
+          <button type="button" id="ai-tab-btn-chat">💡 薪資問答</button>
+        </div>
+
+        <!-- AI Tab 1: Natural Language -->
+        <div id="ai-tab-panel-nlp" class="space-y-2.5">
+          <p class="text-xs text-slate-500">直接輸入（或用 iOS 鍵盤語音聽寫）排班需求，會先產生預覽清單確認後才寫入：</p>
+          <textarea id="ai-nlp-input" rows="3" placeholder="例如：3號 7.5小時，4號 6小時雙薪，5號休假，週二四 8小時" class="w-full p-3 rounded-2xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <div id="ai-nlp-error" class="hidden text-xs bg-rose-50 text-rose-600 border border-rose-200 rounded-xl p-2.5"></div>
+          <button type="button" id="btn-ai-nlp-run" class="w-full py-3 rounded-2xl bg-blue-600 text-white text-sm font-bold shadow-sm">✨ 解析並預覽套用</button>
+        </div>
+
+        <!-- AI Tab 2: Vision OCR -->
+        <div id="ai-tab-panel-ocr" class="hidden space-y-2.5">
+          <div class="flex items-center gap-2">
+            <label class="flex-1 py-2.5 rounded-2xl bg-white border border-slate-200 text-center text-xs font-bold text-slate-800 cursor-pointer">
+              📸 拍照 / 選取班表
+              <input type="file" accept="image/*" id="ai-ocr-file" class="hidden" />
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-white border border-slate-200 rounded-2xl px-3 py-2.5">
+              <input type="checkbox" id="ai-ocr-contrast" checked class="rounded text-blue-600" />強化對比
+            </label>
+          </div>
+          <img id="ai-ocr-preview-img" alt="班表預覽" class="hidden w-full max-h-44 object-contain rounded-2xl bg-white border border-slate-200" />
+          <button type="button" id="btn-ai-ocr-run" class="w-full py-2.5 rounded-2xl bg-indigo-600 text-white text-xs font-bold">📷 執行照片辨識（需 API Key）</button>
+
+          <div class="border-t border-slate-200 pt-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-slate-500">免金鑰離線橋接</span>
+              <button type="button" id="btn-ai-ocr-copy-prompt" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-blue-600">複製 Prompt</button>
+            </div>
+            <textarea id="ai-ocr-json-input" rows="3" placeholder='貼上外部 AI 回傳的 JSON：{ "items": [ { "day": 3, "hours": 7.5, "doublePay": false } ] }' class="w-full p-2.5 rounded-xl bg-white border border-slate-200 text-xs font-mono"></textarea>
+            <button type="button" id="btn-ai-ocr-paste-json" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">解析 JSON 並預覽</button>
+          </div>
+          <div id="ai-ocr-error" class="hidden text-xs bg-rose-50 text-rose-600 border border-rose-200 rounded-xl p-2.5"></div>
+        </div>
+
+        <!-- AI Tab 3: Salary Assistant / Reconciliation -->
+        <div id="ai-tab-panel-chat" class="hidden space-y-2.5">
+          <div id="ai-chat-quick" class="flex flex-wrap gap-1.5">
+            <button type="button" data-quick-q="生成本月對帳明細" class="px-2.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700">📄 生成對帳明細</button>
+            <button type="button" data-quick-q="我想多賺 5000 元還需要幾小時？" class="px-2.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700">💰 多賺 $5,000 要幾小時？</button>
+            <button type="button" data-quick-q="本月工時與雙薪總結" class="px-2.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700">📊 本月總結</button>
+          </div>
+          <textarea id="ai-chat-input" rows="2" placeholder="問點什麼..." class="w-full p-3 rounded-2xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <button type="button" id="btn-ai-chat-run" class="w-full py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-bold">送出提問</button>
+          <pre id="ai-chat-output" class="hidden whitespace-pre-wrap text-xs bg-white border border-slate-200 rounded-2xl p-3 text-slate-700 max-h-56 overflow-y-auto font-sans leading-relaxed"></pre>
+          <button type="button" id="btn-ai-chat-copy" class="hidden w-full py-2 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold">複製以上內容</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS Bottom Sheet: AI Safe Preview Checklist -->
+  <div id="sheet-ai-preview" class="hidden sheet-backdrop">
+    <div class="sheet-panel safe-pb">
+      <div class="sheet-grabber"></div>
+      <div class="px-4 pb-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">確認套用至月曆</h3>
+            <p class="text-[11px] text-slate-500">可先微調時數、雙薪或取消勾選</p>
+          </div>
+          <button type="button" data-close-sheet="sheet-ai-preview" class="w-8 h-8 rounded-full bg-slate-200/80 text-slate-600 font-bold text-sm">✕</button>
+        </div>
+        <div id="ai-preview-list" class="space-y-2 max-h-[50vh] overflow-y-auto"></div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" data-close-sheet="sheet-ai-preview" class="px-4 py-3 rounded-2xl bg-slate-200 text-slate-700 text-sm font-bold">取消</button>
+          <button type="button" id="btn-ai-preview-apply" class="flex-1 py-3 rounded-2xl bg-emerald-600 text-white text-sm font-bold">套用勾選結果</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS Bottom Sheet: Tucked-Away Settings -->
+  <div id="sheet-settings" class="hidden sheet-backdrop">
+    <div class="sheet-panel safe-pb">
+      <div class="sheet-grabber"></div>
+      <div class="px-4 pb-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-lg font-extrabold text-slate-900">⚙️ 設定（<span id="set-month-label" class="tabular-nums">2026-12</span>）</h3>
+          <button type="button" data-close-sheet="sheet-settings" class="w-8 h-8 rounded-full bg-slate-200/80 text-slate-600 font-bold text-sm">✕</button>
+        </div>
+
+        <!-- Monthly Rate & Adjustment -->
+        <div class="ios-card p-3.5 space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">本月時薪 ($)</label>
+              <input type="number" inputmode="decimal" min="0" id="set-hourly-rate" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">薪資加減調整 (±$)</label>
+              <input type="number" inputmode="numeric" id="set-salary-adj" placeholder="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold tabular-nums" />
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400">每個月時薪獨立記錄，新增未來月份會自動繼承上個月設定。</p>
+        </div>
+
+        <!-- Taiwan National Holiday Auto-Double-Pay -->
+        <div class="ios-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold text-slate-900">國定假日自動雙薪</div>
+              <div class="text-[11px] text-slate-500">內建 2025–2028 台灣國定假日</div>
+            </div>
+            <label class="ios-switch">
+              <input type="checkbox" id="set-auto-holiday" checked />
+              <span class="ios-switch-track"></span>
+            </label>
+          </div>
+          <div id="set-month-holidays" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Weekly Fixed Hours Template -->
+        <div class="ios-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold text-slate-900">每週固定重複時數</div>
+              <div class="text-[11px] text-slate-500">填入後可一鍵套用至本月空白日</div>
+            </div>
+            <button type="button" id="btn-apply-weekly" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold shrink-0">套用</button>
+          </div>
+          <div id="set-weekly-grid" class="grid grid-cols-7 gap-1"></div>
+        </div>
+
+        <!-- Gemini AI API Settings -->
+        <div class="ios-card p-3.5 space-y-2.5">
+          <div class="text-sm font-bold text-slate-900">AI API 設定（可選・僅存於本機）</div>
+          <input type="password" id="set-ai-key" placeholder="輸入 Gemini API Key" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+          <input type="text" id="set-ai-model" value="gemini-4-hydrogen" placeholder="模型名稱" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+        </div>
+
+        <!-- Cross-Month Summary -->
+        <div class="ios-card p-3.5 space-y-2">
+          <div class="text-sm font-bold text-slate-900">跨月薪資紀錄總表</div>
+          <div id="set-cross-years" class="space-y-1.5"></div>
+          <div id="set-cross-months" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+        </div>
+
+        <!-- Backup & Utilities -->
+        <div class="ios-card p-3.5 space-y-2">
+          <button type="button" id="btn-settings-undo" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold disabled:opacity-40">↩ 復原上一步</button>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btn-backup-export" class="py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">匯出備份 JSON</button>
+            <label class="py-2.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold text-center cursor-pointer">
+              匯入還原
+              <input type="file" accept="application/json,.json" id="input-backup-import" class="hidden" />
+            </label>
+          </div>
+          <button type="button" id="btn-settings-clear-month" class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">清空本月工時紀錄</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="sp-toast" class="hidden"></div>
+
+  <script>
+// ===== holidays.js =====
+/* ShiftPay iOS — Built-in Taiwan Statutory National Holidays (2025–2028 + solar fallback) */
+(function () {
+  'use strict';
+
+  var SP = (window.SP = window.SP || {});
+
+  var FIXED_SOLAR = {
+    '01-01': '元旦',
+    '02-28': '和平紀念',
+    '04-04': '兒童節',
+    '05-01': '勞動節',
+    '09-28': '教師節',
+    '10-10': '國慶日',
+    '10-25': '光復節',
+    '12-25': '行憲'
+  };
+
+  var YEAR_MAP = {
+    '2025': {
+      '01-01': '元旦',
+      '01-27': '小年夜',
+      '01-28': '除夕',
+      '01-29': '初一',
+      '01-30': '初二',
+      '01-31': '初三',
+      '02-28': '和平紀念',
+      '04-04': '兒童/清明',
+      '05-01': '勞動節',
+      '05-31': '端午節',
+      '09-28': '教師節',
+      '10-06': '中秋節',
+      '10-10': '國慶日',
+      '10-25': '光復節',
+      '12-25': '行憲'
+    },
+    '2026': {
+      '01-01': '元旦',
+      '02-15': '小年夜',
+      '02-16': '除夕',
+      '02-17': '初一',
+      '02-18': '初二',
+      '02-19': '初三',
+      '02-28': '和平紀念',
+      '04-04': '兒童節',
+      '04-05': '清明節',
+      '05-01': '勞動節',
+      '06-19': '端午節',
+      '09-25': '中秋節',
+      '09-28': '教師節',
+      '10-10': '國慶日',
+      '10-25': '光復節',
+      '12-25': '行憲'
+    },
+    '2027': {
+      '01-01': '元旦',
+      '02-04': '小年夜',
+      '02-05': '除夕',
+      '02-06': '初一',
+      '02-07': '初二',
+      '02-08': '初三',
+      '02-28': '和平紀念',
+      '04-04': '兒童節',
+      '04-05': '清明節',
+      '05-01': '勞動節',
+      '06-09': '端午節',
+      '09-15': '中秋節',
+      '09-28': '教師節',
+      '10-10': '國慶日',
+      '10-25': '光復節',
+      '12-25': '行憲'
+    },
+    '2028': {
+      '01-01': '元旦',
+      '01-24': '小年夜',
+      '01-25': '除夕',
+      '01-26': '初一',
+      '01-27': '初二',
+      '01-28': '初三',
+      '02-28': '和平紀念',
+      '04-04': '兒童/清明',
+      '05-01': '勞動節',
+      '05-28': '端午節',
+      '09-28': '教師節',
+      '10-03': '中秋節',
+      '10-10': '國慶日',
+      '10-25': '光復節',
+      '12-25': '行憲'
+    }
+  };
+
+  function getTaiwanHoliday(ymd) {
+    var m = /^(\d{4})-(\d{2}-\d{2})$/.exec(String(ymd || ''));
+    if (!m) return null;
+    var year = m[1];
+    var md = m[2];
+    if (YEAR_MAP[year]) {
+      return YEAR_MAP[year][md] || null;
+    }
+    return FIXED_SOLAR[md] || null;
+  }
+
+  function getHolidaysInMonth(ym) {
+    var parts = /^(\d{4})-(\d{2})$/.exec(String(ym || ''));
+    if (!parts) return [];
+    var year = parseInt(parts[1], 10);
+    var month = parseInt(parts[2], 10);
+    var total = new Date(year, month, 0).getDate();
+    var list = [];
+    for (var d = 1; d <= total; d++) {
+      var ymd = parts[1] + '-' + parts[2] + '-' + String(d).padStart(2, '0');
+      var name = getTaiwanHoliday(ymd);
+      if (name) {
+        list.push({ day: d, ymd: ymd, name: name });
+      }
+    }
+    return list;
+  }
+
+  SP.getTaiwanHoliday = getTaiwanHoliday;
+  SP.getHolidaysInMonth = getHolidaysInMonth;
+})();
+
+
+// ===== state.js =====
+/* ShiftPay iOS — State, Inheritance, Payroll Engine, Undo & Backup */
+(function () {
+  'use strict';
+
+  var SP = (window.SP = window.SP || {});
+
+  var STORAGE_KEY = 'shiftpay_ios_v1';
+  var AI_CFG_KEY = 'shiftpay_ios_ai_v1';
+  var MAX_UNDO = 20;
+  var WEEKDAY_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
+  var WEEKDAY_DISPLAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+  function esc(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function safeNum(val, fallback) {
+    var fb = fallback === undefined ? 0 : fallback;
+    if (val === '' || val === null || val === undefined) return fb;
+    var n = Number(val);
+    return Number.isFinite(n) ? n : fb;
+  }
+
+  function safeNonNeg(val, fallback) {
+    return Math.max(0, safeNum(val, fallback));
+  }
+
+  function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function getTodayParts() {
+    var d = new Date();
+    var year = d.getFullYear();
+    var month = d.getMonth() + 1;
+    var day = d.getDate();
+    var ym = year + '-' + pad2(month);
+    return { ym: ym, ymd: ym + '-' + pad2(day), year: year, month: month, day: day };
+  }
+
+  function parseYM(ym) {
+    var m = /^(\d{4})-(\d{2})$/.exec(String(ym || ''));
+    if (!m) {
+      var t = getTodayParts();
+      return { year: t.year, month: t.month, ym: t.ym };
+    }
+    var year = Math.max(1970, Math.min(2100, parseInt(m[1], 10)));
+    var month = Math.max(1, Math.min(12, parseInt(m[2], 10)));
+    return { year: year, month: month, ym: year + '-' + pad2(month) };
+  }
+
+  function shiftYM(ym, delta) {
+    var p = parseYM(ym);
+    var total = p.year * 12 + (p.month - 1) + delta;
+    var ny = Math.floor(total / 12);
+    var nm = (total % 12) + 1;
+    return ny + '-' + pad2(nm);
+  }
+
+  function getDaysInMonth(ym) {
+    var p = parseYM(ym);
+    return new Date(p.year, p.month, 0).getDate();
+  }
+
+  function getWeekday(ym, day) {
+    var p = parseYM(ym);
+    return new Date(p.year, p.month - 1, day).getDay();
+  }
+
+  function makeYMD(ym, day) {
+    return parseYM(ym).ym + '-' + pad2(day);
+  }
+
+  function formatMoney(n) {
+    var val = Math.round(safeNum(n, 0));
+    var sign = val < 0 ? '-' : '';
+    return sign + '$' + Math.abs(val).toLocaleString('en-US');
+  }
+
+  function formatHours(h) {
+    var val = safeNonNeg(h, 0);
+    return (Math.round(val * 100) / 100).toString();
+  }
+
+  function makeDefaultWeeklyTemplate() {
+    var tpl = {};
+    for (var i = 0; i < 7; i++) tpl[i] = 0;
+    return tpl;
+  }
+
+  function makeEmptyDay(d) {
+    return {
+      day: d,
+      hours: 0,
+      doublePayOverride: null, // null=auto holiday, true=force 2x, false=force 1x
+      note: ''
+    };
+  }
+
+  function sanitizeDay(raw, d) {
+    var r = raw && typeof raw === 'object' ? raw : {};
+    var dp = null;
+    if (r.doublePayOverride === true) dp = true;
+    else if (r.doublePayOverride === false) dp = false;
+    return {
+      day: d,
+      hours: Math.round(safeNonNeg(r.hours, 0) * 100) / 100,
+      doublePayOverride: dp,
+      note: typeof r.note === 'string' ? r.note : ''
+    };
+  }
+
+  function sanitizeWeeklyTemplate(raw) {
+    var tpl = makeDefaultWeeklyTemplate();
+    if (!raw || typeof raw !== 'object') return tpl;
+    for (var i = 0; i < 7; i++) {
+      tpl[i] = Math.round(safeNonNeg(raw[i], 0) * 100) / 100;
+    }
+    return tpl;
+  }
+
+  function createEmptyState() {
+    var today = getTodayParts();
+    return {
+      version: 1,
+      currentYM: today.ym,
+      autoHolidayDoublePay: true,
+      months: {}
+    };
+  }
+
+  var state = createEmptyState();
+  var undoStack = [];
+
+  function findSourceMonthKey(targetYM) {
+    var keys = Object.keys(state.months)
+      .filter(function (k) { return /^\d{4}-\d{2}$/.test(k) && k !== targetYM; })
+      .sort();
+    if (keys.length === 0) return null;
+    var prev = null;
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i] < targetYM) prev = keys[i];
+    }
+    return prev || keys[0];
+  }
+
+  function ensureMonth(ym) {
+    var norm = parseYM(ym).ym;
+    var total = getDaysInMonth(norm);
+    if (state.months[norm]) {
+      var rec = state.months[norm];
+      rec.hourlyRate = safeNonNeg(rec.hourlyRate, 200);
+      rec.salaryAdjustment = safeNum(rec.salaryAdjustment, 0);
+      rec.weeklyTemplate = sanitizeWeeklyTemplate(rec.weeklyTemplate);
+      rec.days = rec.days && typeof rec.days === 'object' ? rec.days : {};
+      for (var d = 1; d <= total; d++) {
+        rec.days[d] = sanitizeDay(rec.days[d], d);
+      }
+      return rec;
+    }
+
+    var srcKey = findSourceMonthKey(norm);
+    var src = srcKey ? state.months[srcKey] : null;
+    var days = {};
+    for (var day = 1; day <= total; day++) {
+      days[day] = makeEmptyDay(day);
+    }
+
+    state.months[norm] = {
+      ym: norm,
+      hourlyRate: src ? safeNonNeg(src.hourlyRate, 200) : 200,
+      salaryAdjustment: 0,
+      weeklyTemplate: src ? sanitizeWeeklyTemplate(src.weeklyTemplate) : makeDefaultWeeklyTemplate(),
+      days: days,
+      inheritedFrom: srcKey || null
+    };
+    return state.months[norm];
+  }
+
+  function getCurrentMonth() {
+    return ensureMonth(state.currentYM);
+  }
+
+  function setCurrentYM(ym) {
+    var norm = parseYM(ym).ym;
+    var isNew = !state.months[norm];
+    state.currentYM = norm;
+    var rec = ensureMonth(norm);
+    saveState();
+    return { record: rec, isNew: isNew, inheritedFrom: rec.inheritedFrom };
+  }
+
+  function isDayDoublePay(ym, dayObj) {
+    if (dayObj && dayObj.doublePayOverride === true) return true;
+    if (dayObj && dayObj.doublePayOverride === false) return false;
+    if (!state.autoHolidayDoublePay) return false;
+    var ymd = makeYMD(ym, dayObj ? dayObj.day : 1);
+    return Boolean(SP.getTaiwanHoliday(ymd));
+  }
+
+  function calcDayPay(ym, dayObj, hourlyRate) {
+    var hrs = safeNonNeg(dayObj ? dayObj.hours : 0, 0);
+    var rate = safeNonNeg(hourlyRate, 0);
+    var isDouble = isDayDoublePay(ym, dayObj);
+    var mult = isDouble ? 2 : 1;
+    var pay = hrs > 0 ? Math.round(hrs * rate * mult) : 0;
+    return {
+      hours: hrs,
+      isDouble: isDouble,
+      mult: mult,
+      holidayName: SP.getTaiwanHoliday(makeYMD(ym, dayObj.day)),
+      pay: pay
+    };
+  }
+
+  function calcMonthStats(monthRecord) {
+    var ym = monthRecord.ym;
+    var rate = safeNonNeg(monthRecord.hourlyRate, 0);
+    var adj = Math.round(safeNum(monthRecord.salaryAdjustment, 0));
+    var totalDays = getDaysInMonth(ym);
+
+    var workDays = 0;
+    var doubleDays = 0;
+    var totalHours = 0;
+    var basePay = 0;
+
+    for (var d = 1; d <= totalDays; d++) {
+      var dobj = monthRecord.days[d] || makeEmptyDay(d);
+      var dp = calcDayPay(ym, dobj, rate);
+      if (dp.hours > 0) {
+        workDays++;
+        if (dp.isDouble) doubleDays++;
+        totalHours += dp.hours;
+        basePay += dp.pay;
+      }
+    }
+
+    totalHours = Math.round(totalHours * 100) / 100;
+    var totalPay = Math.round(basePay + adj);
+
+    return {
+      ym: ym,
+      totalDays: totalDays,
+      hourlyRate: rate,
+      salaryAdjustment: adj,
+      workDays: workDays,
+      doubleDays: doubleDays,
+      totalHours: totalHours,
+      basePay: Math.round(basePay),
+      totalPay: totalPay
+    };
+  }
+
+  function calcCrossMonthSummary() {
+    var keys = Object.keys(state.months)
+      .filter(function (k) { return /^\d{4}-\d{2}$/.test(k); })
+      .sort();
+    var rows = [];
+    var years = {};
+    keys.forEach(function (ym) {
+      var st = calcMonthStats(ensureMonth(ym));
+      var y = ym.slice(0, 4);
+      if (!years[y]) years[y] = { year: y, months: 0, workDays: 0, totalHours: 0, totalPay: 0 };
+      years[y].months++;
+      years[y].workDays += st.workDays;
+      years[y].totalHours += st.totalHours;
+      years[y].totalPay += st.totalPay;
+      rows.push(st);
+    });
+    Object.keys(years).forEach(function (y) {
+      years[y].totalHours = Math.round(years[y].totalHours * 100) / 100;
+    });
+    return { rows: rows, years: years };
+  }
+
+  function pushUndo(label) {
+    ensureMonth(state.currentYM);
+    undoStack.push({
+      label: label || '變更',
+      ym: state.currentYM,
+      snapshot: deepClone(state.months[state.currentYM])
+    });
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+  }
+
+  function undo() {
+    if (undoStack.length === 0) return null;
+    var entry = undoStack.pop();
+    state.months[entry.ym] = entry.snapshot;
+    state.currentYM = entry.ym;
+    ensureMonth(state.currentYM);
+    saveState();
+    return entry.label;
+  }
+
+  function getUndoCount() {
+    return undoStack.length;
+  }
+
+  function applyWeeklyTemplateToMonth(overwriteExisting) {
+    var rec = getCurrentMonth();
+    pushUndo('套用每週固定時數');
+    var total = getDaysInMonth(rec.ym);
+    var applied = 0;
+    for (var d = 1; d <= total; d++) {
+      var wd = getWeekday(rec.ym, d);
+      var tplHrs = safeNonNeg(rec.weeklyTemplate[wd], 0);
+      if (tplHrs > 0 && (overwriteExisting || rec.days[d].hours === 0)) {
+        rec.days[d].hours = tplHrs;
+        applied++;
+      } else if (overwriteExisting && tplHrs === 0 && rec.days[d].hours > 0) {
+        rec.days[d].hours = 0;
+      }
+    }
+    saveState();
+    return applied;
+  }
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && parsed.months && typeof parsed.months === 'object') {
+          state = createEmptyState();
+          state.currentYM = parseYM(parsed.currentYM || getTodayParts().ym).ym;
+          state.autoHolidayDoublePay = parsed.autoHolidayDoublePay !== false;
+          Object.keys(parsed.months).forEach(function (ym) {
+            if (!/^\d{4}-\d{2}$/.test(ym)) return;
+            var m = parsed.months[ym];
+            if (!m || typeof m !== 'object') return;
+            var total = getDaysInMonth(ym);
+            var days = {};
+            for (var d = 1; d <= total; d++) {
+              days[d] = sanitizeDay(m.days && m.days[d], d);
+            }
+            state.months[ym] = {
+              ym: ym,
+              hourlyRate: safeNonNeg(m.hourlyRate, 200),
+              salaryAdjustment: safeNum(m.salaryAdjustment, 0),
+              weeklyTemplate: sanitizeWeeklyTemplate(m.weeklyTemplate),
+              days: days,
+              inheritedFrom: m.inheritedFrom || null
+            };
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('loadState failed:', e);
+      state = createEmptyState();
+    }
+    ensureMonth(state.currentYM);
+    return state;
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
+    } catch (e) {
+      console.warn('saveState failed:', e);
+      return false;
+    }
+  }
+
+  function exportBackupJSON() {
+    var payload = {
+      app: 'ShiftPay iOS',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      state: state
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'shiftpay-backup-' + getTodayParts().ymd + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function importBackupJSON(jsonStr) {
+    var parsed;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch (e) {
+      return { ok: false, error: 'JSON 格式錯誤，無法解析。' };
+    }
+    var src = parsed && parsed.state ? parsed.state : parsed;
+    if (!src || !src.months || typeof src.months !== 'object') {
+      return { ok: false, error: '備份檔缺少有效的月份資料。' };
+    }
+    var keys = Object.keys(src.months).filter(function (k) { return /^\d{4}-\d{2}$/.test(k); });
+    if (keys.length === 0) return { ok: false, error: '備份檔內沒有 YYYY-MM 月份紀錄。' };
+
+    pushUndo('還原備份');
+    var nextMonths = {};
+    keys.forEach(function (ym) {
+      var m = src.months[ym];
+      if (!m || typeof m !== 'object') return;
+      var total = getDaysInMonth(ym);
+      var days = {};
+      for (var d = 1; d <= total; d++) {
+        days[d] = sanitizeDay(m.days && m.days[d], d);
+      }
+      nextMonths[ym] = {
+        ym: ym,
+        hourlyRate: safeNonNeg(m.hourlyRate, 200),
+        salaryAdjustment: safeNum(m.salaryAdjustment, 0),
+        weeklyTemplate: sanitizeWeeklyTemplate(m.weeklyTemplate),
+        days: days,
+        inheritedFrom: m.inheritedFrom || null
+      };
+    });
+    state.months = nextMonths;
+    state.autoHolidayDoublePay = src.autoHolidayDoublePay !== false;
+    state.currentYM = nextMonths[src.currentYM] ? src.currentYM : keys.sort()[keys.length - 1];
+    ensureMonth(state.currentYM);
+    saveState();
+    return { ok: true, count: keys.length };
+  }
+
+  SP.AI_CFG_KEY = AI_CFG_KEY;
+  SP.WEEKDAY_NAMES = WEEKDAY_NAMES;
+  SP.WEEKDAY_DISPLAY_ORDER = WEEKDAY_DISPLAY_ORDER;
+  SP.esc = esc;
+  SP.safeNum = safeNum;
+  SP.safeNonNeg = safeNonNeg;
+  SP.pad2 = pad2;
+  SP.getTodayParts = getTodayParts;
+  SP.parseYM = parseYM;
+  SP.shiftYM = shiftYM;
+  SP.getDaysInMonth = getDaysInMonth;
+  SP.getWeekday = getWeekday;
+  SP.makeYMD = makeYMD;
+  SP.formatMoney = formatMoney;
+  SP.formatHours = formatHours;
+
+  SP.getState = function () { return state; };
+  SP.loadState = loadState;
+  SP.saveState = saveState;
+  SP.ensureMonth = ensureMonth;
+  SP.getCurrentMonth = getCurrentMonth;
+  SP.setCurrentYM = setCurrentYM;
+  SP.isDayDoublePay = isDayDoublePay;
+  SP.calcDayPay = calcDayPay;
+  SP.calcMonthStats = calcMonthStats;
+  SP.calcCrossMonthSummary = calcCrossMonthSummary;
+  SP.pushUndo = pushUndo;
+  SP.undo = undo;
+  SP.getUndoCount = getUndoCount;
+  SP.applyWeeklyTemplateToMonth = applyWeeklyTemplateToMonth;
+  SP.exportBackupJSON = exportBackupJSON;
+  SP.importBackupJSON = importBackupJSON;
+})();
+
+
+// ===== ai.js =====
+/* ShiftPay iOS — Multi-Capability Gemini AI Assistant & Offline Fallbacks */
+(function () {
+  'use strict';
+
+  var SP = (window.SP = window.SP || {});
+
+  var aiCfg = {
+    apiKey: '',
+    model: 'gemini-4-hydrogen'
+  };
+
+  function loadAiConfig() {
+    try {
+      var raw = localStorage.getItem(SP.AI_CFG_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          aiCfg.apiKey = typeof parsed.apiKey === 'string' ? parsed.apiKey : '';
+          aiCfg.model = typeof parsed.model === 'string' && parsed.model.trim() ? parsed.model.trim() : 'gemini-4-hydrogen';
+        }
+      }
+    } catch (e) {
+      // ignore
+    }
+    return aiCfg;
+  }
+
+  function saveAiConfig() {
+    try {
+      localStorage.setItem(SP.AI_CFG_KEY, JSON.stringify(aiCfg));
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  function buildShiftSchema() {
+    return {
+      type: 'object',
+      properties: {
+        items: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              day: { type: 'integer', description: 'Day of month (1..31)' },
+              hours: { type: 'number', description: 'Work hours (0 means day off)' },
+              doublePay: { type: 'boolean', description: 'True if double pay explicitly mentioned; omit/null if unspecified' },
+              note: { type: 'string', description: 'Optional brief note' },
+              confidence: { type: 'number', description: '0..1 confidence' }
+            },
+            required: ['day', 'hours']
+          }
+        }
+      },
+      required: ['items']
+    };
+  }
+
+  function buildOcrPrompt(monthRecord) {
+    var rec = monthRecord || SP.getCurrentMonth();
+    var total = SP.getDaysInMonth(rec.ym);
+    return [
+      '請辨識附圖中的「' + rec.ym + '」排班表／工時表，並只輸出 JSON：',
+      '本月共有 ' + total + ' 天（day 範圍 1 至 ' + total + '）。',
+      '規則：',
+      '- 每筆包含 day (整數)、hours (工時數值，休假填 0)、doublePay (若標註雙薪/2x 填 true，未標註省略或 null)、note (簡短備註)、confidence (0~1)。',
+      '範例：{ "items": [ { "day": 1, "hours": 8, "doublePay": true, "note": "元旦", "confidence": 0.95 }, { "day": 2, "hours": 6.5, "confidence": 0.85 } ] }'
+    ].join('\n');
+  }
+
+  function extractTextFromInteraction(data) {
+    if (data && typeof data.output_text === 'string' && data.output_text.trim()) {
+      return data.output_text;
+    }
+    if (data && Array.isArray(data.steps)) {
+      for (var i = data.steps.length - 1; i >= 0; i--) {
+        var st = data.steps[i];
+        if (st && st.type === 'model_output' && Array.isArray(st.content)) {
+          for (var j = 0; j < st.content.length; j++) {
+            if (st.content[j] && st.content[j].type === 'text' && st.content[j].text) {
+              return st.content[j].text;
+            }
+          }
+        }
+      }
+    }
+    return '';
+  }
+
+  function callGemini(input, responseFormat) {
+    var key = (aiCfg.apiKey || '').trim();
+    if (!key) {
+      return Promise.reject(new Error('尚未填寫 Gemini API Key（可至右上角 ⚙️ 設定填寫）。'));
+    }
+    var body = {
+      model: (aiCfg.model || 'gemini-4-hydrogen').trim(),
+      input: input
+    };
+    if (responseFormat) {
+      body.response_format = responseFormat;
+    }
+    return fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': key,
+        'Api-Revision': '2026-05-20'
+      },
+      body: JSON.stringify(body)
+    }).then(function (resp) {
+      if (!resp.ok) {
+        return resp.text().then(function (t) {
+          throw new Error('Gemini API 錯誤 HTTP ' + resp.status + '：' + t.slice(0, 120));
+        });
+      }
+      return resp.json();
+    }).then(function (data) {
+      var text = extractTextFromInteraction(data);
+      if (!text) throw new Error('API 未回傳文字內容。');
+      return text;
+    });
+  }
+
+  function parseShiftJsonPayload(rawText, monthRecord) {
+    var rec = monthRecord || SP.getCurrentMonth();
+    var total = SP.getDaysInMonth(rec.ym);
+    var text = String(rawText || '').trim();
+    if (!text) return { ok: false, error: '內容為空，請貼上 JSON。' };
+
+    var fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(text);
+    if (fence && fence[1]) {
+      text = fence[1].trim();
+    } else {
+      var idxObj = text.indexOf('{');
+      var idxArr = text.indexOf('[');
+      var start = idxObj >= 0 && idxArr >= 0 ? Math.min(idxObj, idxArr) : Math.max(idxObj, idxArr);
+      if (start > 0) text = text.slice(start);
+    }
+
+    var parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (e) {
+      return { ok: false, error: 'JSON 解析失敗：' + e.message };
+    }
+
+    var list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.items) ? parsed.items : null);
+    if (!list) return { ok: false, error: '找不到 items 陣列。' };
+
+    var byDay = {};
+    list.forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var dayNum = parseInt(it.day, 10);
+      if (!Number.isFinite(dayNum) && typeof it.date === 'string') {
+        var dm = /(\d{1,2})\s*$/.exec(it.date.trim());
+        if (dm) dayNum = parseInt(dm[1], 10);
+      }
+      if (!Number.isFinite(dayNum) || dayNum < 1 || dayNum > total) return;
+
+      var hrs = Math.round(SP.safeNonNeg(it.hours, 0) * 100) / 100;
+      var dp = it.doublePay === true ? true : (it.doublePay === false ? false : null);
+      var conf = it.confidence !== undefined ? SP.safeNum(it.confidence, 0.9) : 0.9;
+      if (conf > 1 && conf <= 100) conf /= 100;
+      conf = Math.max(0, Math.min(1, conf));
+
+      byDay[dayNum] = {
+        day: dayNum,
+        hours: hrs,
+        doublePay: dp,
+        note: typeof it.note === 'string' ? it.note : '',
+        confidence: Math.round(conf * 100) / 100,
+        checked: true
+      };
+    });
+
+    var items = Object.keys(byDay).map(function (k) { return byDay[k]; }).sort(function (a, b) { return a.day - b.day; });
+    if (items.length === 0) return { ok: false, error: '沒有 1–' + total + ' 有效日期範圍內的資料。' };
+    return { ok: true, items: items };
+  }
+
+  // Offline local natural-language parser (supports e.g. "3號 7.5小時, 4號 6小時雙薪, 5號休假")
+  function parseNaturalLanguageLocal(text, monthRecord) {
+    var rec = monthRecord || SP.getCurrentMonth();
+    var total = SP.getDaysInMonth(rec.ym);
+    var src = String(text || '').trim();
+    if (!src) return { ok: false, error: '請輸入排班文字，例如：「3號 7.5小時，4號 6小時雙薪，5號休假」。' };
+
+    var byDay = {};
+    // Split clauses by comma/semicolon/newline/頓號
+    var clauses = src.split(/[,，、;；\n]+/);
+    var wdCharMap = { '日': 0, '天': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 };
+
+    clauses.forEach(function (clause) {
+      var c = clause.trim();
+      if (!c) return;
+      var isOff = /(休假|排休|休息|放假|off)/i.test(c);
+      var isDouble = /(雙薪|2倍|二倍|2x|double)/i.test(c);
+      var hm = /(\d+(?:\.\d+)?)\s*(?:個?小時|時|h|hr|hrs)/i.exec(c);
+      var hrs = isOff ? 0 : (hm ? SP.safeNonNeg(hm[1], 0) : null);
+
+      // Extract explicit day numbers before 號/日
+      var dayMatches = [];
+      var dRe = /(?:(\d{1,2})\s*[-~到至]\s*(\d{1,2})\s*[號日])|(?:(\d{1,2})\s*[號日])/g;
+      var m;
+      while ((m = dRe.exec(c)) !== null) {
+        if (m[1] && m[2]) {
+          var a = parseInt(m[1], 10);
+          var b = parseInt(m[2], 10);
+          for (var d = Math.min(a, b); d <= Math.max(a, b); d++) {
+            if (d >= 1 && d <= total) dayMatches.push(d);
+          }
+        } else if (m[3]) {
+          var single = parseInt(m[3], 10);
+          if (single >= 1 && single <= total) dayMatches.push(single);
+        }
+      }
+
+      // Extract weekday phrases like "週二四" or "每週一五"
+      if (dayMatches.length === 0) {
+        var wm = /(?:每)?(?:週|星期|禮拜)([一二三四五六日天]+)/.exec(c);
+        if (wm && wm[1]) {
+          var targetWds = [];
+          for (var wi = 0; wi < wm[1].length; wi++) {
+            var code = wdCharMap[wm[1][wi]];
+            if (code !== undefined) targetWds.push(code);
+          }
+          for (var dd = 1; dd <= total; dd++) {
+            if (targetWds.indexOf(SP.getWeekday(rec.ym, dd)) >= 0) {
+              dayMatches.push(dd);
+            }
+          }
+        }
+      }
+
+      if (dayMatches.length > 0 && hrs !== null) {
+        dayMatches.forEach(function (dn) {
+          byDay[dn] = {
+            day: dn,
+            hours: Math.round(hrs * 100) / 100,
+            doublePay: isDouble ? true : null,
+            note: '',
+            confidence: 0.9,
+            checked: true
+          };
+        });
+      }
+    });
+
+    var items = Object.keys(byDay).map(function (k) { return byDay[k]; }).sort(function (a, b) { return a.day - b.day; });
+    if (items.length === 0) {
+      return {
+        ok: false,
+        error: '離線模式未能解析出明確的「日期＋時數」，請試試「3號 7.5小時, 4號 6小時雙薪, 5號休假」，或在 ⚙️ 設定填入 Gemini API Key 使用完整語意解析。'
+      };
+    }
+    return { ok: true, items: items, source: 'local' };
+  }
+
+  function parseNaturalLanguage(text, monthRecord) {
+    var rec = monthRecord || SP.getCurrentMonth();
+    var total = SP.getDaysInMonth(rec.ym);
+    if (!(aiCfg.apiKey || '').trim()) {
+      var localRes = parseNaturalLanguageLocal(text, rec);
+      return Promise.resolve(localRes);
+    }
+
+    var today = SP.getTodayParts();
+    var prompt = [
+      '你是個人排班助理。目前編輯月份為 ' + rec.ym + '（共 ' + total + ' 天），今天是 ' + today.ymd + '。',
+      '請把以下自然語言轉成結構化 JSON：{ "items": [ { "day": 整數, "hours": 數值(休假=0), "doublePay": true/false/null, "note": "", "confidence": 0~1 } ] }',
+      '若句中未明確提到「雙薪/2倍」，doublePay 請填 null（讓系統保留國定假日自動雙薪）。',
+      '使用者輸入：' + text
+    ].join('\n');
+
+    return callGemini(prompt, {
+      type: 'text',
+      mime_type: 'application/json',
+      schema: buildShiftSchema()
+    }).then(function (raw) {
+      var parsed = parseShiftJsonPayload(raw, rec);
+      if (parsed.ok) parsed.source = 'gemini';
+      return parsed;
+    }).catch(function (err) {
+      // Fallback gracefully to local parser if API fails
+      var fb = parseNaturalLanguageLocal(text, rec);
+      if (fb.ok) {
+        fb.warning = 'API 連線失敗，已改用離線快速解析（' + err.message + '）';
+        return fb;
+      }
+      return { ok: false, error: err.message };
+    });
+  }
+
+  function compressPhotoFile(file, enhanceHighContrast) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type || 'image/')) {
+        reject(new Error('請選擇有效的圖片檔。'));
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onload = function () {
+          var maxDim = 1280;
+          var scale = Math.min(1, maxDim / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+          var w = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+          var h = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+          var c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          var cx = c.getContext('2d');
+          cx.fillStyle = '#ffffff';
+          cx.fillRect(0, 0, w, h);
+          cx.drawImage(img, 0, 0, w, h);
+
+          if (enhanceHighContrast) {
+            var id = cx.getImageData(0, 0, w, h);
+            var px = id.data;
+            for (var i = 0; i < px.length; i += 4) {
+              var g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+              var v = (g - 128) * 1.45 + 140;
+              v = v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
+              px[i] = v;
+              px[i + 1] = v;
+              px[i + 2] = v;
+            }
+            cx.putImageData(id, 0, 0);
+          }
+
+          var dataUrl = c.toDataURL('image/jpeg', 0.82);
+          resolve(dataUrl);
+        };
+        img.onerror = function () { reject(new Error('圖片解碼失敗。')); };
+        img.src = ev.target.result;
+      };
+      reader.onerror = function () { reject(new Error('讀取圖片失敗。')); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function recognizePhoto(dataUrl, monthRecord) {
+    var rec = monthRecord || SP.getCurrentMonth();
+    if (!dataUrl) return Promise.reject(new Error('請先選擇或拍攝班表照片。'));
+    var base64 = dataUrl.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+    return callGemini(
+      [
+        { type: 'text', text: buildOcrPrompt(rec) },
+        { type: 'image', data: base64, mime_type: 'image/jpeg' }
+      ],
+      {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: buildShiftSchema()
+      }
+    ).then(function (raw) {
+      var parsed = parseShiftJsonPayload(raw, rec);
+      if (!parsed.ok) throw new Error(parsed.error);
+      return parsed.items;
+    });
+  }
+
+  function buildReconciliationText(monthRecord) {
+    var rec = monthRecord || SP.getCurrentMonth();
+    var st = SP.calcMonthStats(rec);
+    var p = SP.parseYM(rec.ym);
+    var lines = [
+      '【' + p.year + '年' + p.month + '月 工時與薪資對帳單】',
+      '本月時薪：' + SP.formatMoney(st.hourlyRate) + '/h',
+      '上班天數：' + st.workDays + ' 天（含雙薪 ' + st.doubleDays + ' 天）',
+      '總工時：' + SP.formatHours(st.totalHours) + 'h',
+      '工時薪資：' + SP.formatMoney(st.basePay)
+    ];
+    if (st.salaryAdjustment !== 0) {
+      lines.push('薪資加減調整：' + (st.salaryAdjustment > 0 ? '+' : '') + SP.formatMoney(st.salaryAdjustment));
+    }
+    lines.push('本月預估實領：' + SP.formatMoney(st.totalPay));
+    lines.push('--- 逐日明細 ---');
+    for (var d = 1; d <= st.totalDays; d++) {
+      var dobj = rec.days[d];
+      if (!dobj || (dobj.hours === 0 && !dobj.note)) continue;
+      var dp = SP.calcDayPay(rec.ym, dobj, st.hourlyRate);
+      var wd = SP.WEEKDAY_NAMES[SP.getWeekday(rec.ym, d)];
+      var tags = [];
+      if (dp.holidayName) tags.push(dp.holidayName);
+      if (dp.isDouble) tags.push('2×雙薪');
+      if (dobj.note) tags.push(dobj.note);
+      lines.push(
+        SP.pad2(p.month) + '/' + SP.pad2(d) + '(' + wd + ') ' +
+        SP.formatHours(dp.hours) + 'h → ' + SP.formatMoney(dp.pay) +
+        (tags.length ? '｜' + tags.join('・') : '')
+      );
+    }
+    return lines.join('\n');
+  }
+
+  function askSalaryAssistant(question, monthRecord) {
+    var rec = monthRecord || SP.getCurrentMonth();
+    var st = SP.calcMonthStats(rec);
+    var q = String(question || '').trim();
+    if (!q) return Promise.reject(new Error('請輸入問題或點選上方快速提問。'));
+
+    if (!(aiCfg.apiKey || '').trim()) {
+      // Useful instant offline answer!
+      if (/對帳|總結|明細/.test(q)) {
+        return Promise.resolve({ text: buildReconciliationText(rec), source: 'local' });
+      }
+      var moneyM = /(\d[\d,]*)/.exec(q);
+      if (moneyM && /多賺|目標|還需|還差/.test(q) && st.hourlyRate > 0) {
+        var extra = SP.safeNonNeg(moneyM[1].replace(/,/g, ''), 0);
+        var normH = Math.ceil((extra / st.hourlyRate) * 2) / 2;
+        var dblH = Math.ceil((extra / (st.hourlyRate * 2)) * 2) / 2;
+        return Promise.resolve({
+          text:
+            '（離線速算）以本月時薪 ' + SP.formatMoney(st.hourlyRate) + '/h 計算：\n' +
+            '想多賺 ' + SP.formatMoney(extra) + '：\n' +
+            '• 一般日約需再上 ' + normH + ' 小時\n' +
+            '• 若排雙薪日約需再上 ' + dblH + ' 小時\n' +
+            '（填入 Gemini API Key 可享完整 AI 對話分析）',
+          source: 'local'
+        });
+      }
+      return Promise.resolve({
+        text:
+          '（離線總結）' + rec.ym + ' 目前上班 ' + st.workDays + ' 天、總工時 ' + SP.formatHours(st.totalHours) +
+          'h（含雙薪 ' + st.doubleDays + ' 天），預估薪資 ' + SP.formatMoney(st.totalPay) + '。\n\n' +
+          '提示：至右上角 ⚙️ 設定填入 Gemini API Key，即可自由提問任何排班與薪資規劃問題！',
+        source: 'local'
+      });
+    }
+
+    var context = buildReconciliationText(rec);
+    var prompt = [
+      '你是親切簡潔的個人工時薪資小幫手，請用繁體中文回答，內容精簡清晰適合手機閱讀。',
+      '以下是使用者的本月數據：',
+      context,
+      '',
+      '使用者提問：' + q
+    ].join('\n');
+
+    return callGemini(prompt, null).then(function (text) {
+      return { text: text, source: 'gemini' };
+    });
+  }
+
+  function applyPreviewItems(items) {
+    var rec = SP.getCurrentMonth();
+    var selected = (items || []).filter(function (it) { return it && it.checked; });
+    if (selected.length === 0) return 0;
+    SP.pushUndo('AI 匯入 ' + selected.length + ' 天');
+    selected.forEach(function (it) {
+      var dobj = rec.days[it.day];
+      if (!dobj) return;
+      dobj.hours = Math.round(SP.safeNonNeg(it.hours, 0) * 100) / 100;
+      if (it.doublePay === true) dobj.doublePayOverride = true;
+      else if (it.doublePay === false) dobj.doublePayOverride = false;
+      if (it.note) dobj.note = String(it.note);
+    });
+    SP.saveState();
+    return selected.length;
+  }
+
+  SP.ai = {
+    cfg: aiCfg,
+    loadConfig: loadAiConfig,
+    saveConfig: saveAiConfig,
+    buildOcrPrompt: buildOcrPrompt,
+    parseShiftJsonPayload: parseShiftJsonPayload,
+    parseNaturalLanguage: parseNaturalLanguage,
+    compressPhotoFile: compressPhotoFile,
+    recognizePhoto: recognizePhoto,
+    buildReconciliationText: buildReconciliationText,
+    askSalaryAssistant: askSalaryAssistant,
+    applyPreviewItems: applyPreviewItems
+  };
+})();
+
+
+// ===== ui.js =====
+/* ShiftPay iOS — Minimalist Reactive UI Controllers */
+(function () {
+  'use strict';
+
+  var SP = (window.SP = window.SP || {});
+
+  var HOUR_CHIPS = [0, 4, 5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10];
+
+  var uiState = {
+    editingDay: null,
+    activeAiTab: 'nlp', // 'nlp' | 'ocr' | 'chat'
+    previewItems: [],
+    ocrDataUrl: null,
+    toastTimer: null,
+    rateEditing: false
+  };
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function showToast(msg, tone) {
+    var box = $('sp-toast');
+    if (!box) return;
+    var bg = tone === 'error' ? 'bg-rose-600' : tone === 'warn' ? 'bg-amber-600' : 'bg-slate-900/95';
+    box.className =
+      'sp-toast fixed left-1/2 -translate-x-1/2 z-[90] px-4 py-2.5 rounded-full text-xs font-semibold text-white shadow-lg max-w-[90vw] text-center ' +
+      bg;
+    box.style.bottom = 'max(22px, calc(env(safe-area-inset-bottom, 0px) + 12px))';
+    box.textContent = msg;
+    box.classList.remove('hidden');
+    if (uiState.toastTimer) clearTimeout(uiState.toastTimer);
+    uiState.toastTimer = setTimeout(function () {
+      box.classList.add('hidden');
+    }, 2400);
+  }
+
+  function openSheet(id) {
+    var el = $(id);
+    if (el) el.classList.remove('hidden');
+  }
+
+  function closeSheet(id) {
+    var el = $(id);
+    if (el) el.classList.add('hidden');
+  }
+
+  function renderHeaderAndHero() {
+    var rec = SP.getCurrentMonth();
+    var p = SP.parseYM(rec.ym);
+    var st = SP.calcMonthStats(rec);
+
+    $('header-month-label').textContent = p.year + '年' + p.month + '月';
+    var mInp = $('header-month-input');
+    if (mInp && mInp.value !== rec.ym) mInp.value = rec.ym;
+
+    $('hero-total-pay').textContent = SP.formatMoney(st.totalPay);
+    $('hero-rate-value').textContent = SP.formatMoney(st.hourlyRate);
+    $('hero-hours').textContent = SP.formatHours(st.totalHours) + 'h';
+    $('hero-workdays').textContent = st.workDays + ' 天';
+    $('hero-doubledays').textContent = st.doubleDays + ' 天';
+
+    var adjBadge = $('hero-adj-badge');
+    if (adjBadge) {
+      if (st.salaryAdjustment !== 0) {
+        var sign = st.salaryAdjustment > 0 ? '+' : '';
+        adjBadge.textContent = '含調整 ' + sign + SP.formatMoney(st.salaryAdjustment);
+        adjBadge.classList.remove('hidden');
+      } else {
+        adjBadge.classList.add('hidden');
+      }
+    }
+
+    var undoCount = SP.getUndoCount();
+    var undoBtn = $('btn-settings-undo');
+    if (undoBtn) {
+      undoBtn.disabled = undoCount === 0;
+      undoBtn.textContent = undoCount > 0 ? '↩ 復原上一步（' + undoCount + '）' : '↩ 復原上一步';
+    }
+    var quickUndo = $('btn-quick-undo');
+    if (quickUndo) {
+      quickUndo.classList.toggle('hidden', undoCount === 0);
+    }
+  }
+
+  function renderCalendar() {
+    var rec = SP.getCurrentMonth();
+    var totalDays = SP.getDaysInMonth(rec.ym);
+    var firstWd = SP.getWeekday(rec.ym, 1); // 0=Sun..6=Sat
+    var offset = (firstWd + 6) % 7; // Mon=0..Sun=6
+    var today = SP.getTodayParts();
+    var grid = $('calendar-grid');
+    if (!grid) return;
+
+    var cells = [];
+    for (var b = 0; b < offset; b++) {
+      cells.push('<div class="min-h-[64px] sm:min-h-[78px]"></div>');
+    }
+
+    for (var d = 1; d <= totalDays; d++) {
+      var dobj = rec.days[d];
+      var ymd = SP.makeYMD(rec.ym, d);
+      var wd = SP.getWeekday(rec.ym, d);
+      var isToday = ymd === today.ymd;
+      var isWeekend = wd === 0 || wd === 6;
+      var dp = SP.calcDayPay(rec.ym, dobj, rec.hourlyRate);
+      var hasHoliday = Boolean(dp.holidayName);
+      var hasWork = dp.hours > 0;
+
+      var cellBg = hasWork && dp.isDouble
+        ? 'bg-amber-50 border-amber-300'
+        : hasWork
+          ? 'bg-blue-50/75 border-blue-200'
+          : hasHoliday
+            ? 'bg-rose-50/60 border-rose-200/80'
+            : 'bg-white border-transparent hover:border-slate-200';
+
+      var todayRing = isToday ? 'ring-2 ring-blue-500 ring-offset-1' : '';
+      var dayNumColor = hasHoliday || isWeekend ? 'text-rose-500' : 'text-slate-800';
+
+      var hoursBadge = '';
+      if (hasWork) {
+        hoursBadge =
+          '<div class="mt-auto w-full text-center rounded-lg py-0.5 text-[11px] sm:text-xs font-bold tabular-nums ' +
+          (dp.isDouble ? 'bg-amber-500 text-white' : 'bg-blue-600 text-white') + '">' +
+            SP.formatHours(dp.hours) + 'h' +
+          '</div>';
+      } else if (dobj.note) {
+        hoursBadge = '<div class="mt-auto text-[9px] text-slate-400 truncate text-center">' + SP.esc(dobj.note) + '</div>';
+      }
+
+      var topRight = '';
+      if (dp.isDouble && hasWork) {
+        topRight = '<span class="text-[9px] font-extrabold text-amber-600 leading-none">2×</span>';
+      } else if (hasHoliday) {
+        topRight = '<span class="text-[8px] font-bold text-rose-500 leading-none">假</span>';
+      }
+
+      cells.push(
+        '<button type="button" data-day="' + d + '" class="sp-day-cell ' + cellBg + ' ' + todayRing +
+          ' border rounded-xl p-1 sm:p-1.5 flex flex-col justify-between items-stretch text-left overflow-hidden shadow-sm">' +
+          '<div class="flex items-center justify-between gap-0.5">' +
+            '<span class="text-xs font-bold tabular-nums leading-none ' + dayNumColor + '">' + d + '</span>' +
+            topRight +
+          '</div>' +
+          (hasHoliday
+            ? '<div class="text-[8px] sm:text-[9px] font-semibold text-rose-500 truncate leading-tight my-0.5">' + SP.esc(dp.holidayName) + '</div>'
+            : '') +
+          hoursBadge +
+        '</button>'
+      );
+    }
+
+    grid.innerHTML = cells.join('');
+  }
+
+  function renderAll() {
+    renderHeaderAndHero();
+    renderCalendar();
+  }
+
+  // Day Bottom Sheet
+  function updateDaySheetUI() {
+    var d = uiState.editingDay;
+    if (!d) return;
+    var rec = SP.getCurrentMonth();
+    var dobj = rec.days[d];
+    var dp = SP.calcDayPay(rec.ym, dobj, rec.hourlyRate);
+    var p = SP.parseYM(rec.ym);
+    var wd = SP.WEEKDAY_NAMES[SP.getWeekday(rec.ym, d)];
+
+    $('day-sheet-title').textContent = p.month + '月' + d + '日（週' + wd + '）';
+
+    var hBadge = $('day-sheet-holiday');
+    if (dp.holidayName) {
+      hBadge.textContent = '國定假日・' + dp.holidayName;
+      hBadge.classList.remove('hidden');
+    } else {
+      hBadge.classList.add('hidden');
+    }
+
+    $('day-sheet-hours-input').value = SP.formatHours(dobj.hours);
+    $('day-sheet-double-toggle').checked = dp.isDouble;
+
+    var dpDesc = $('day-sheet-double-desc');
+    if (dp.holidayName && dobj.doublePayOverride === null) {
+      dpDesc.textContent = '國定假日已自動開啟雙薪（可手動關閉）';
+    } else if (dobj.doublePayOverride === true) {
+      dpDesc.textContent = '已手動設為 2× 雙薪';
+    } else if (dobj.doublePayOverride === false) {
+      dpDesc.textContent = '已手動改為 1× 一般計薪';
+    } else {
+      dpDesc.textContent = '一般工作日 1×（臨時支援可開啟雙薪）';
+    }
+
+    $('day-sheet-note').value = dobj.note || '';
+
+    var payPreview = $('day-sheet-pay-preview');
+    if (dp.hours > 0) {
+      payPreview.textContent =
+        SP.formatHours(dp.hours) + 'h × ' + SP.formatMoney(rec.hourlyRate) +
+        (dp.isDouble ? ' × 2倍' : '') + ' ＝ ' + SP.formatMoney(dp.pay);
+    } else {
+      payPreview.textContent = '本日休假（$0）';
+    }
+
+    // Hour Chips active state
+    var chipsWrap = $('day-sheet-chips');
+    chipsWrap.innerHTML = HOUR_CHIPS.map(function (h) {
+      var active = Math.abs(dobj.hours - h) < 0.001;
+      var label = h === 0 ? '休假 0h' : SP.formatHours(h) + 'h';
+      return (
+        '<button type="button" data-chip-hours="' + h + '" class="py-2.5 px-2 rounded-xl text-xs font-bold tabular-nums transition ' +
+          (active
+            ? 'bg-blue-600 text-white shadow-sm'
+            : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50') + '">' +
+          label +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  function openDaySheet(dayNum) {
+    uiState.editingDay = dayNum;
+    SP.pushUndo('編輯 ' + dayNum + ' 日');
+    updateDaySheetUI();
+    openSheet('sheet-day');
+  }
+
+  // Inline Hourly Rate Editor inside Hero Card
+  function toggleRateEditor(show) {
+    uiState.rateEditing = show;
+    var disp = $('hero-rate-pill');
+    var edit = $('hero-rate-edit-wrap');
+    if (show) {
+      var rec = SP.getCurrentMonth();
+      $('hero-rate-input').value = String(rec.hourlyRate);
+      disp.classList.add('hidden');
+      edit.classList.remove('hidden');
+      setTimeout(function () {
+        $('hero-rate-input').focus();
+        $('hero-rate-input').select();
+      }, 30);
+    } else {
+      disp.classList.remove('hidden');
+      edit.classList.add('hidden');
+    }
+  }
+
+  // Settings Sheet
+  function syncSettingsSheet() {
+    var rec = SP.getCurrentMonth();
+    var st = SP.getState();
+
+    $('set-month-label').textContent = rec.ym;
+    $('set-hourly-rate').value = String(rec.hourlyRate);
+    $('set-salary-adj').value = String(rec.salaryAdjustment);
+    $('set-auto-holiday').checked = Boolean(st.autoHolidayDoublePay);
+
+    // Month holidays list
+    var hList = SP.getHolidaysInMonth(rec.ym);
+    var hWrap = $('set-month-holidays');
+    if (hList.length === 0) {
+      hWrap.innerHTML = '<span class="text-xs text-slate-400">本月無國定假日</span>';
+    } else {
+      hWrap.innerHTML = hList.map(function (h) {
+        return '<span class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-semibold border border-rose-100">' +
+          h.day + '日 ' + SP.esc(h.name) + '</span>';
+      }).join('');
+    }
+
+    // Weekly recurring hours (Mon..Sun)
+    var wWrap = $('set-weekly-grid');
+    wWrap.innerHTML = SP.WEEKDAY_DISPLAY_ORDER.map(function (wd) {
+      var val = rec.weeklyTemplate[wd] || 0;
+      return (
+        '<label class="flex flex-col items-center gap-1 bg-slate-50 rounded-xl p-1.5 border border-slate-200">' +
+          '<span class="text-[11px] font-bold ' + (wd === 0 || wd === 6 ? 'text-rose-500' : 'text-slate-600') + '">週' + SP.WEEKDAY_NAMES[wd] + '</span>' +
+          '<input type="number" inputmode="decimal" step="0.5" min="0" data-tpl-wd="' + wd + '" value="' + (val > 0 ? val : '') + '" placeholder="0" ' +
+            'class="w-full text-center text-xs font-bold tabular-nums py-1 rounded-lg border border-slate-300 bg-white" />' +
+        '</label>'
+      );
+    }).join('');
+
+    // AI Config
+    $('set-ai-key').value = SP.ai.cfg.apiKey || '';
+    $('set-ai-model').value = SP.ai.cfg.model || 'gemini-4-hydrogen';
+
+    // Cross-month summary
+    var sum = SP.calcCrossMonthSummary();
+    var yWrap = $('set-cross-years');
+    yWrap.innerHTML = Object.keys(sum.years).sort().map(function (y) {
+      var yt = sum.years[y];
+      return (
+        '<div class="flex items-center justify-between text-xs bg-blue-50/70 border border-blue-100 rounded-xl px-3 py-2">' +
+          '<span class="font-bold text-blue-900">' + SP.esc(y) + ' 年度累計</span>' +
+          '<span class="tabular-nums font-bold text-blue-700">' + SP.formatHours(yt.totalHours) + 'h · ' + SP.formatMoney(yt.totalPay) + '</span>' +
+        '</div>'
+      );
+    }).join('');
+
+    var mWrap = $('set-cross-months');
+    mWrap.innerHTML = sum.rows.map(function (r) {
+      var cur = r.ym === rec.ym;
+      return (
+        '<button type="button" data-jump-ym="' + r.ym + '" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs border transition ' +
+          (cur ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50') + '">' +
+          '<span class="font-bold tabular-nums">' + r.ym + '</span>' +
+          '<span class="tabular-nums">' + r.workDays + '天 · ' + SP.formatHours(r.totalHours) + 'h · <strong>' + SP.formatMoney(r.totalPay) + '</strong></span>' +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  // AI Sheet & Preview Checklist
+  function switchAiTab(tab) {
+    uiState.activeAiTab = tab;
+    ['nlp', 'ocr', 'chat'].forEach(function (t) {
+      var b = $('ai-tab-btn-' + t);
+      var p = $('ai-tab-panel-' + t);
+      if (b) {
+        b.className = t === tab
+          ? 'py-1.5 px-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm whitespace-nowrap'
+          : 'py-1.5 px-2 rounded-xl text-xs font-semibold text-slate-500 whitespace-nowrap';
+      }
+      if (p) p.classList.toggle('hidden', t !== tab);
+    });
+    var hasKey = Boolean((SP.ai.cfg.apiKey || '').trim());
+    var badge = $('ai-key-status');
+    if (badge) {
+      badge.textContent = hasKey ? '已連結 Gemini API' : '離線快捷模式（可在 ⚙️ 設定填入 API Key）';
+      badge.className = hasKey
+        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700'
+        : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600';
+    }
+  }
+
+  function renderPreviewChecklist() {
+    var rec = SP.getCurrentMonth();
+    var p = SP.parseYM(rec.ym);
+    var wrap = $('ai-preview-list');
+    wrap.innerHTML = uiState.previewItems.map(function (it, idx) {
+      var wd = SP.WEEKDAY_NAMES[SP.getWeekday(rec.ym, it.day)];
+      var holiday = SP.getTaiwanHoliday(SP.makeYMD(rec.ym, it.day));
+      var dpVal = it.doublePay === true ? 'true' : (it.doublePay === false ? 'false' : 'auto');
+      return (
+        '<div data-pv-idx="' + idx + '" class="bg-white rounded-xl border border-slate-200 p-2.5 flex items-center justify-between gap-2">' +
+          '<label class="flex items-center gap-2 shrink-0 cursor-pointer">' +
+            '<input type="checkbox" data-pv-field="checked" ' + (it.checked ? 'checked' : '') + ' class="w-4 h-4 rounded text-blue-600" />' +
+            '<span class="text-xs font-bold tabular-nums">' + p.month + '/' + it.day + '(' + wd + ')</span>' +
+            (holiday ? '<span class="text-[9px] text-rose-500 font-bold">' + SP.esc(holiday) + '</span>' : '') +
+          '</label>' +
+          '<div class="flex items-center gap-1.5">' +
+            '<input type="number" inputmode="decimal" step="0.5" min="0" data-pv-field="hours" value="' + SP.formatHours(it.hours) + '" ' +
+              'class="w-16 text-center text-xs font-bold tabular-nums py-1 rounded-lg border border-slate-300" />' +
+            '<span class="text-[11px] text-slate-400">h</span>' +
+            '<select data-pv-field="doublePay" class="text-[11px] font-semibold border border-slate-300 rounded-lg px-1.5 py-1 bg-slate-50">' +
+              '<option value="auto"' + (dpVal === 'auto' ? ' selected' : '') + '>自動</option>' +
+              '<option value="true"' + (dpVal === 'true' ? ' selected' : '') + '>2×雙薪</option>' +
+              '<option value="false"' + (dpVal === 'false' ? ' selected' : '') + '>1×一般</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+    openSheet('sheet-ai-preview');
+  }
+
+  function handleMonthSwitch(newYM) {
+    var res = SP.setCurrentYM(newYM);
+    toggleRateEditor(false);
+    renderAll();
+    if (res.isNew && res.inheritedFrom) {
+      showToast('已建立 ' + res.record.ym + '（繼承時薪 $' + res.record.hourlyRate + '）');
+    }
+  }
+
+  function copyText(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast(okMsg || '已複製');
+      }).catch(function () {
+        fallbackCopy(text, okMsg);
+      });
+    } else {
+      fallbackCopy(text, okMsg);
+    }
+  }
+
+  function fallbackCopy(text, okMsg) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(okMsg || '已複製');
+    } catch (e) {
+      showToast('請手動選取複製', 'warn');
+    }
+    document.body.removeChild(ta);
+  }
+
+  function bindEvents() {
+    // Month navigation
+    $('btn-prev-month').addEventListener('click', function () {
+      handleMonthSwitch(SP.shiftYM(SP.getState().currentYM, -1));
+    });
+    $('btn-next-month').addEventListener('click', function () {
+      handleMonthSwitch(SP.shiftYM(SP.getState().currentYM, 1));
+    });
+    $('btn-today-month').addEventListener('click', function () {
+      handleMonthSwitch(SP.getTodayParts().ym);
+    });
+    $('header-month-input').addEventListener('change', function (e) {
+      if (e.target.value) handleMonthSwitch(e.target.value);
+    });
+
+    // Quick Undo button
+    $('btn-quick-undo').addEventListener('click', function () {
+      var lbl = SP.undo();
+      if (lbl) {
+        renderAll();
+        showToast('已復原：' + lbl);
+      }
+    });
+
+    // Inline hourly rate editing
+    $('hero-rate-pill').addEventListener('click', function () {
+      toggleRateEditor(true);
+    });
+    $('btn-hero-rate-save').addEventListener('click', function () {
+      var rec = SP.getCurrentMonth();
+      rec.hourlyRate = SP.safeNonNeg($('hero-rate-input').value, 0);
+      SP.saveState();
+      toggleRateEditor(false);
+      renderAll();
+      showToast('本月時薪已更新為 ' + SP.formatMoney(rec.hourlyRate));
+    });
+    $('hero-rate-input').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') $('btn-hero-rate-save').click();
+      if (e.key === 'Escape') toggleRateEditor(false);
+    });
+
+    // Calendar cell tap -> Day Sheet
+    $('calendar-grid').addEventListener('click', function (e) {
+      var cell = e.target.closest('[data-day]');
+      if (!cell) return;
+      openDaySheet(parseInt(cell.getAttribute('data-day'), 10));
+    });
+
+    // Day Sheet interactions
+    $('day-sheet-chips').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-chip-hours]');
+      if (!btn || !uiState.editingDay) return;
+      var rec = SP.getCurrentMonth();
+      rec.days[uiState.editingDay].hours = SP.safeNonNeg(btn.getAttribute('data-chip-hours'), 0);
+      SP.saveState();
+      updateDaySheetUI();
+      renderAll();
+    });
+    $('btn-day-minus').addEventListener('click', function () {
+      if (!uiState.editingDay) return;
+      var rec = SP.getCurrentMonth();
+      var dobj = rec.days[uiState.editingDay];
+      dobj.hours = Math.max(0, Math.round((dobj.hours - 0.5) * 100) / 100);
+      SP.saveState();
+      updateDaySheetUI();
+      renderAll();
+    });
+    $('btn-day-plus').addEventListener('click', function () {
+      if (!uiState.editingDay) return;
+      var rec = SP.getCurrentMonth();
+      var dobj = rec.days[uiState.editingDay];
+      dobj.hours = Math.min(24, Math.round((dobj.hours + 0.5) * 100) / 100);
+      SP.saveState();
+      updateDaySheetUI();
+      renderAll();
+    });
+    $('day-sheet-hours-input').addEventListener('input', function (e) {
+      if (!uiState.editingDay) return;
+      var rec = SP.getCurrentMonth();
+      rec.days[uiState.editingDay].hours = Math.min(24, SP.safeNonNeg(e.target.value, 0));
+      SP.saveState();
+      renderAll();
+      var dp = SP.calcDayPay(rec.ym, rec.days[uiState.editingDay], rec.hourlyRate);
+      $('day-sheet-pay-preview').textContent = dp.hours > 0
+        ? SP.formatHours(dp.hours) + 'h × ' + SP.formatMoney(rec.hourlyRate) + (dp.isDouble ? ' × 2倍' : '') + ' ＝ ' + SP.formatMoney(dp.pay)
+        : '本日休假（$0）';
+    });
+    $('day-sheet-double-toggle').addEventListener('change', function (e) {
+      if (!uiState.editingDay) return;
+      var rec = SP.getCurrentMonth();
+      var dobj = rec.days[uiState.editingDay];
+      var holiday = SP.getTaiwanHoliday(SP.makeYMD(rec.ym, dobj.day));
+      var autoIsDouble = Boolean(holiday) && SP.getState().autoHolidayDoublePay;
+      dobj.doublePayOverride = e.target.checked === autoIsDouble ? null : e.target.checked;
+      SP.saveState();
+      updateDaySheetUI();
+      renderAll();
+    });
+    $('day-sheet-note').addEventListener('input', function (e) {
+      if (!uiState.editingDay) return;
+      var rec = SP.getCurrentMonth();
+      rec.days[uiState.editingDay].note = e.target.value;
+      SP.saveState();
+      renderCalendar();
+    });
+    $('btn-day-clear').addEventListener('click', function () {
+      if (!uiState.editingDay) return;
+      var rec = SP.getCurrentMonth();
+      rec.days[uiState.editingDay].hours = 0;
+      rec.days[uiState.editingDay].doublePayOverride = null;
+      rec.days[uiState.editingDay].note = '';
+      SP.saveState();
+      updateDaySheetUI();
+      renderAll();
+      showToast('已清除本日紀錄');
+    });
+
+    // Open Settings & AI Sheets
+    $('btn-open-settings').addEventListener('click', function () {
+      syncSettingsSheet();
+      openSheet('sheet-settings');
+    });
+    $('btn-open-ai').addEventListener('click', function () {
+      switchAiTab(uiState.activeAiTab);
+      openSheet('sheet-ai');
+    });
+
+    // Close sheets (backdrop or close button)
+    document.body.addEventListener('click', function (e) {
+      var closeBtn = e.target.closest('[data-close-sheet]');
+      if (closeBtn) {
+        closeSheet(closeBtn.getAttribute('data-close-sheet'));
+        return;
+      }
+      if (e.target.classList && e.target.classList.contains('sheet-backdrop')) {
+        e.target.classList.add('hidden');
+        return;
+      }
+      var jumpBtn = e.target.closest('[data-jump-ym]');
+      if (jumpBtn) {
+        handleMonthSwitch(jumpBtn.getAttribute('data-jump-ym'));
+        closeSheet('sheet-settings');
+      }
+    });
+
+    // Settings live edits
+    $('set-hourly-rate').addEventListener('input', function (e) {
+      var rec = SP.getCurrentMonth();
+      rec.hourlyRate = SP.safeNonNeg(e.target.value, 0);
+      SP.saveState();
+      renderAll();
+    });
+    $('set-salary-adj').addEventListener('input', function (e) {
+      var rec = SP.getCurrentMonth();
+      rec.salaryAdjustment = SP.safeNum(e.target.value, 0);
+      SP.saveState();
+      renderAll();
+    });
+    $('set-auto-holiday').addEventListener('change', function (e) {
+      SP.getState().autoHolidayDoublePay = Boolean(e.target.checked);
+      SP.saveState();
+      renderAll();
+    });
+    $('set-weekly-grid').addEventListener('input', function (e) {
+      var wd = e.target.getAttribute('data-tpl-wd');
+      if (wd === null) return;
+      var rec = SP.getCurrentMonth();
+      rec.weeklyTemplate[wd] = SP.safeNonNeg(e.target.value, 0);
+      SP.saveState();
+    });
+    $('btn-apply-weekly').addEventListener('click', function () {
+      var n = SP.applyWeeklyTemplateToMonth(false);
+      renderAll();
+      showToast('已將每週固定時數填入 ' + n + ' 個空白日');
+    });
+    $('set-ai-key').addEventListener('input', function (e) {
+      SP.ai.cfg.apiKey = e.target.value;
+      SP.ai.saveConfig();
+    });
+    $('set-ai-model').addEventListener('input', function (e) {
+      SP.ai.cfg.model = e.target.value;
+      SP.ai.saveConfig();
+    });
+    $('btn-settings-undo').addEventListener('click', function () {
+      var lbl = SP.undo();
+      if (lbl) {
+        renderAll();
+        syncSettingsSheet();
+        showToast('已復原：' + lbl);
+      }
+    });
+    $('btn-settings-clear-month').addEventListener('click', function () {
+      var rec = SP.getCurrentMonth();
+      SP.pushUndo('清空本月');
+      var total = SP.getDaysInMonth(rec.ym);
+      for (var d = 1; d <= total; d++) {
+        rec.days[d].hours = 0;
+        rec.days[d].doublePayOverride = null;
+        rec.days[d].note = '';
+      }
+      rec.salaryAdjustment = 0;
+      SP.saveState();
+      renderAll();
+      syncSettingsSheet();
+      showToast('已清空本月（可復原）');
+    });
+    $('btn-backup-export').addEventListener('click', function () {
+      SP.exportBackupJSON();
+      showToast('已匯出 JSON 備份檔');
+    });
+    $('input-backup-import').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var res = SP.importBackupJSON(ev.target.result);
+        if (res.ok) {
+          renderAll();
+          syncSettingsSheet();
+          showToast('已還原 ' + res.count + ' 個月份紀錄');
+        } else {
+          showToast(res.error, 'error');
+        }
+      };
+      reader.readAsText(f);
+      e.target.value = '';
+    });
+
+    // AI Sheet Tabs
+    ['nlp', 'ocr', 'chat'].forEach(function (t) {
+      $('ai-tab-btn-' + t).addEventListener('click', function () { switchAiTab(t); });
+    });
+
+    // AI Tab 1: Natural Language Shift Entry
+    $('btn-ai-nlp-run').addEventListener('click', function () {
+      var text = $('ai-nlp-input').value.trim();
+      var errEl = $('ai-nlp-error');
+      errEl.classList.add('hidden');
+      var btn = $('btn-ai-nlp-run');
+      btn.disabled = true;
+      btn.textContent = '解析中...';
+      SP.ai.parseNaturalLanguage(text, SP.getCurrentMonth()).then(function (res) {
+        btn.disabled = false;
+        btn.textContent = '✨ 解析並預覽套用';
+        if (!res.ok) {
+          errEl.textContent = res.error;
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (res.warning) showToast(res.warning, 'warn');
+        uiState.previewItems = res.items;
+        closeSheet('sheet-ai');
+        renderPreviewChecklist();
+      });
+    });
+
+    // AI Tab 2: Photo OCR + Offline JSON Bridge
+    $('ai-ocr-file').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      SP.ai.compressPhotoFile(f, $('ai-ocr-contrast').checked).then(function (url) {
+        uiState.ocrDataUrl = url;
+        var img = $('ai-ocr-preview-img');
+        img.src = url;
+        img.classList.remove('hidden');
+        showToast('照片已就緒');
+      }).catch(function (err) {
+        showToast(err.message, 'error');
+      });
+      e.target.value = '';
+    });
+    $('btn-ai-ocr-run').addEventListener('click', function () {
+      var errEl = $('ai-ocr-error');
+      errEl.classList.add('hidden');
+      var btn = $('btn-ai-ocr-run');
+      btn.disabled = true;
+      btn.textContent = '辨識中...';
+      SP.ai.recognizePhoto(uiState.ocrDataUrl, SP.getCurrentMonth()).then(function (items) {
+        uiState.previewItems = items;
+        closeSheet('sheet-ai');
+        renderPreviewChecklist();
+      }).catch(function (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }).finally(function () {
+        btn.disabled = false;
+        btn.textContent = '📷 執行照片辨識';
+      });
+    });
+    $('btn-ai-ocr-copy-prompt').addEventListener('click', function () {
+      copyText(SP.ai.buildOcrPrompt(SP.getCurrentMonth()), '已複製辨識 Prompt');
+    });
+    $('btn-ai-ocr-paste-json').addEventListener('click', function () {
+      var errEl = $('ai-ocr-error');
+      var res = SP.ai.parseShiftJsonPayload($('ai-ocr-json-input').value, SP.getCurrentMonth());
+      if (!res.ok) {
+        errEl.textContent = res.error;
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+      uiState.previewItems = res.items;
+      closeSheet('sheet-ai');
+      renderPreviewChecklist();
+    });
+
+    // AI Tab 3: Salary Q&A / Reconciliation
+    $('ai-chat-quick').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-quick-q]');
+      if (!btn) return;
+      $('ai-chat-input').value = btn.getAttribute('data-quick-q');
+      $('btn-ai-chat-run').click();
+    });
+    $('btn-ai-chat-run').addEventListener('click', function () {
+      var q = $('ai-chat-input').value.trim();
+      var out = $('ai-chat-output');
+      var btn = $('btn-ai-chat-run');
+      btn.disabled = true;
+      btn.textContent = '思考中...';
+      SP.ai.askSalaryAssistant(q, SP.getCurrentMonth()).then(function (res) {
+        out.textContent = res.text;
+        out.classList.remove('hidden');
+        $('btn-ai-chat-copy').classList.remove('hidden');
+      }).catch(function (err) {
+        out.textContent = err.message;
+        out.classList.remove('hidden');
+      }).finally(function () {
+        btn.disabled = false;
+        btn.textContent = '送出提問';
+      });
+    });
+    $('btn-ai-chat-copy').addEventListener('click', function () {
+      copyText($('ai-chat-output').textContent, '已複製回覆內容');
+    });
+
+    // Safe Preview Checklist edits & apply
+    $('ai-preview-list').addEventListener('input', function (e) {
+      var row = e.target.closest('[data-pv-idx]');
+      if (!row) return;
+      var it = uiState.previewItems[parseInt(row.getAttribute('data-pv-idx'), 10)];
+      if (!it) return;
+      var field = e.target.getAttribute('data-pv-field');
+      if (field === 'checked') it.checked = e.target.checked;
+      else if (field === 'hours') it.hours = SP.safeNonNeg(e.target.value, 0);
+      else if (field === 'doublePay') it.doublePay = e.target.value === 'true' ? true : (e.target.value === 'false' ? false : null);
+    });
+    $('ai-preview-list').addEventListener('change', function (e) {
+      var row = e.target.closest('[data-pv-idx]');
+      if (!row) return;
+      var it = uiState.previewItems[parseInt(row.getAttribute('data-pv-idx'), 10)];
+      if (!it) return;
+      var field = e.target.getAttribute('data-pv-field');
+      if (field === 'checked') it.checked = e.target.checked;
+      else if (field === 'doublePay') it.doublePay = e.target.value === 'true' ? true : (e.target.value === 'false' ? false : null);
+    });
+    $('btn-ai-preview-apply').addEventListener('click', function () {
+      var n = SP.ai.applyPreviewItems(uiState.previewItems);
+      closeSheet('sheet-ai-preview');
+      renderAll();
+      if (n > 0) showToast('已套用 ' + n + ' 天至月曆（可復原）');
+    });
+  }
+
+  function init() {
+    SP.loadState();
+    SP.ai.loadConfig();
+    bindEvents();
+    renderAll();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+  </script>
+</body>
+</html>
