@@ -112,6 +112,9 @@
     if (status === 429) {
       return '已超過 API 呼叫額度或頻率上限（HTTP 429），請稍後再試。';
     }
+    if (status === 503 || status === 500) {
+      return 'Google 伺服器目前流量尖峰暫時忙碌（HTTP ' + status + '），請稍後幾秒再試或點選下方其他模型。';
+    }
     return 'Gemini API 錯誤（HTTP ' + status + '）：' + d.slice(0, 120);
   }
 
@@ -153,29 +156,66 @@
     });
   }
 
+  var FALLBACK_MODELS = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash'];
+  var lastUsedModel = '';
+
+  function buildCandidateModels(primary) {
+    var list = [];
+    var seen = {};
+    [primary].concat(FALLBACK_MODELS).forEach(function (m) {
+      var name = String(m || '').trim();
+      if (name && !seen[name]) {
+        seen[name] = true;
+        list.push(name);
+      }
+    });
+    return list;
+  }
+
+  function isFallbackableError(err) {
+    if (!err) return false;
+    var s = err.status;
+    return s === 503 || s === 500 || s === 429 || s === 404;
+  }
+
   function callGemini(input, responseFormat) {
     var key = (aiCfg.apiKey || '').trim();
     if (!key) {
       return Promise.reject(new Error('尚未填寫 Gemini API Key（可至右上角 ⚙️ 設定填寫）。'));
     }
-    var model = (aiCfg.model || 'gemini-4-hydrogen').trim();
-    return sendInteractionsRequest(key, model, input, responseFormat).catch(function (err) {
-      // Fallback retry once without response_format if server rejects schema field (HTTP 400 non-key error)
-      if (responseFormat && err && err.status === 400 && !/api key|invalid.*key/i.test(err.rawBody || '')) {
-        return sendInteractionsRequest(key, model, input, null);
-      }
-      throw new Error(formatFetchError(err));
-    }).then(function (data) {
-      var text = extractTextFromInteraction(data);
-      if (!text) throw new Error('API 未回傳文字內容，請重試或換一個模型。');
-      return text;
-    });
+    var primaryModel = (aiCfg.model || 'gemini-4-hydrogen').trim();
+    var candidates = buildCandidateModels(primaryModel);
+
+    function tryIndex(idx) {
+      var model = candidates[idx];
+      return sendInteractionsRequest(key, model, input, responseFormat).catch(function (err) {
+        // Retry same model once without response_format if server rejects schema field (HTTP 400 non-key error)
+        if (responseFormat && err && err.status === 400 && !/api key|invalid.*key/i.test(err.rawBody || '')) {
+          return sendInteractionsRequest(key, model, input, null);
+        }
+        throw err;
+      }).then(function (data) {
+        var text = extractTextFromInteraction(data);
+        if (!text) throw new Error('API 未回傳文字內容，請重試或換一個模型。');
+        lastUsedModel = model;
+        return text;
+      }).catch(function (err) {
+        if (isFallbackableError(err) && idx + 1 < candidates.length) {
+          return tryIndex(idx + 1);
+        }
+        throw new Error(formatFetchError(err));
+      });
+    }
+
+    return tryIndex(0);
   }
 
   function testConnection() {
-    var model = (aiCfg.model || 'gemini-4-hydrogen').trim();
+    var primaryModel = (aiCfg.model || 'gemini-4-hydrogen').trim();
     return callGemini('請只回覆：OK', null).then(function (reply) {
-      return { ok: true, model: model, reply: reply.trim().slice(0, 40) };
+      var used = lastUsedModel || primaryModel;
+      var label = used !== primaryModel ? used + '（原模型忙碌已自動切換）' : used;
+      return { ok: true, model: label, reply: reply.trim().slice(0, 40) };
     });
   }
 
